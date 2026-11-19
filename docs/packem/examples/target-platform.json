@@ -1,0 +1,12 @@
+{
+  "hwserial": "TGT-0002",
+  "fipsboot": true,
+  "fipsver": "FIPS 140-3",
+  "fipslevel": 3,
+  "fipsmodule": "Example Target HSM Cryptographic Module v2.1",
+  "ccmoduleid": "Example Target HSM v2.1",
+  "ccboot": true,
+  "ccscheme": "CCRA:2022",
+  "ccrequirement": "EN 419 221-5:2018",
+  "cceallevel": "EAL4+ALC_FLR.2,AVA_VAN.5"
+}

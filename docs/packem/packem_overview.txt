@@ -1,0 +1,45 @@
+This file was produced using plantuml and the following command:
+
+$ plantuml -tpng packem_overview.txt > packem_overview.png
+
+Syntax for message sequence diagram can be found at: https://plantuml.com/sequence-diagram
+
+@startuml
+
+actor ExportingOperator
+participant SourceHSM
+participant TargetHSM
+actor ImportingOperator
+
+ImportingOperator->TargetHSM: Create KEK for "import"
+TargetHSM-->ImportingOperator: UUID_Kek
+
+ImportingOperator->TargetHSM: Request Evidence (UUID_Kek)
+TargetHSM-->ImportingOperator: Evidence(KEK)
+
+ImportingOperator->ExportingOperator: Evidence(KEK)
+
+ExportingOperator->ExportingOperator: Verify Evidence(KEK)
+
+ExportingOperator->SourceHSM: GeneratePACKeM(UUID_KeyS, Evidence(KEK))
+SourceHSM->SourceHSM: Generate Evidence on migrated key (UUID_KeyS)
+SourceHSM->SourceHSM: Format value of migrated key using PKCS#8
+SourceHSM->SourceHSM: Encrypt Evidence+Key to PACKeM(Key,Evidence(Key))
+SourceHSM-->ExportingOperator: PACKeM(Key,Evidence(Key))
+
+ExportingOperator->ImportingOperator: PACKeM(Key,Evidence(Key))
+
+note right
+   At this point, the importing operator can
+   verify the nature of the migrated key
+   since it is possible to extract the
+   Evidence(Key) from the PACKeM(...).
+end note
+
+ImportingOperator->TargetHSM: IngestPACKeM(UUID_Kek, PACKeM(Key,Evidence(Key)))
+TargetHSM->TargetHSM: Decrypt key value using KEK
+TargetHSM->TargetHSM: Derive attributes from Evidence
+TargetHSM->TargetHSM: Create new key: value + attributes
+TargetHSM-->ImportingOperator: UUID_KeyT
+
+@enduml

@@ -1,0 +1,47 @@
+Evidence:
+  TbsEvidence:
+    version: 1
+    ReportedElement[0]: id-evidence-element-transaction
+      Claim[0]: id-evidence-claim-transaction-timestamp
+              -> [GeneralizedTime] 20261113184608Z
+      Claim[1]: id-evidence-claim-transaction-ak-spki
+              -> [SubjectPublicKeyInfo] id-ml-dsa-87 30820a32300b060960864801650304031303820a2100c70b...
+    ReportedElement[1]: id-evidence-element-platform
+      Claim[0]: id-evidence-claim-platform-hwserial
+              -> [UTF8String] TGT-0002
+      Claim[1]: id-evidence-claim-platform-fipsboot
+              -> [BOOLEAN] True
+      Claim[2]: id-evidence-claim-platform-fipsver
+              -> [UTF8String] FIPS 140-3
+      Claim[3]: id-evidence-claim-platform-fipslevel
+              -> [INTEGER] 3
+      Claim[4]: id-evidence-claim-platform-fipsmodule
+              -> [UTF8String] Example Target HSM Cryptographic Module v2.1
+      Claim[5]: id-evidence-claim-platform-ccmoduleid
+              -> [UTF8String] Example Target HSM v2.1
+      Claim[6]: id-evidence-claim-platform-ccboot
+              -> [BOOLEAN] True
+      Claim[7]: id-evidence-claim-platform-ccscheme
+              -> [UTF8String] CCRA:2022
+      Claim[8]: id-evidence-claim-platform-ccrequirement
+              -> [UTF8String] EN 419 221-5:2018
+      Claim[9]: id-evidence-claim-platform-cceallevel
+              -> [UTF8String] EAL4+ALC_FLR.2,AVA_VAN.5
+    ReportedElement[2]: id-evidence-element-key
+      Claim[0]: id-evidence-claim-key-identifier
+              -> [UTF8String] 6f1d2c3b-8a47-4e0f-9b3e-2d5c7a9e1f04
+      Claim[1]: id-evidence-claim-key-spki
+              -> [SubjectPublicKeyInfo] id-alg-ml-kem-1024 30820632300b06096086480165030404030382062100ce52...
+      Claim[2]: id-evidence-claim-key-purpose
+              -> [KeyPurposes] id-evidence-key-capability-decapsulate
+      Claim[3]: id-evidence-claim-key-sensitive
+              -> [BOOLEAN] True
+      Claim[4]: id-evidence-claim-key-device-bound
+              -> [BOOLEAN] True
+  Signatures (1):
+    SignatureBlock[0]:
+      algorithm      : id-ml-dsa-87
+      signatureValue : 19da049b86f130cb7b4ff44c... (4627 bytes)
+      AK Certificate : CN=Target HSM TGT-0002 Attestation Key,O=Example Target HSM Vendor
+  Intermediate Certificates: (1)
+    CN=Example Target Vendor Device CA,O=Example Target HSM Vendor

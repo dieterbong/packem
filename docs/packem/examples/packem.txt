@@ -1,0 +1,64 @@
+PACKeM message:
+  ContentInfo         : id-ct-authEnvelopedData
+  AuthEnvelopedData   : version 0
+  RecipientInfos (1):
+    [0] KEMRecipientInfo
+        rid       : subjectKeyIdentifier 5410852d46b5ec63bfe54fec9c07fa8c498157a9
+        kem       : id-alg-ml-kem-1024 (kemct 1568 bytes)
+        kdf       : id-alg-hkdf-with-sha512
+        wrap      : id-aes256-wrap (kekLength 32)
+  AuthEncryptedContentInfo:
+    contentType       : id-ct-privateKeyInfo
+    algorithm         : id-aes256-GCM (nonce d38326fc89d1d8004d0808f4, ICV 16)
+    encryptedContent  : 54 bytes
+  mac                 : b465b74a45b451b887cf58c6dc2df048
+  authAttrs (2):
+    id-contentType: id-ct-privateKeyInfo
+    id-aa-packem-evidence:
+      Evidence:
+        TbsEvidence:
+          version: 1
+          ReportedElement[0]: id-evidence-element-transaction
+            Claim[0]: id-evidence-claim-transaction-timestamp
+                    -> [GeneralizedTime] 20261113184608Z
+            Claim[1]: id-evidence-claim-transaction-ak-spki
+                    -> [SubjectPublicKeyInfo] id-ml-dsa-87 30820a32300b060960864801650304031303820a2100b440...
+          ReportedElement[1]: id-evidence-element-platform
+            Claim[0]: id-evidence-claim-platform-hwserial
+                    -> [UTF8String] SRC-0001
+            Claim[1]: id-evidence-claim-platform-fipsboot
+                    -> [BOOLEAN] True
+            Claim[2]: id-evidence-claim-platform-fipsver
+                    -> [UTF8String] FIPS 140-3
+            Claim[3]: id-evidence-claim-platform-fipslevel
+                    -> [INTEGER] 3
+            Claim[4]: id-evidence-claim-platform-fipsmodule
+                    -> [UTF8String] Example Source HSM Cryptographic Module v1.0
+            Claim[5]: id-evidence-claim-platform-ccmoduleid
+                    -> [UTF8String] Example Source HSM v1.0
+            Claim[6]: id-evidence-claim-platform-ccboot
+                    -> [BOOLEAN] True
+            Claim[7]: id-evidence-claim-platform-ccscheme
+                    -> [UTF8String] CCRA:2022
+            Claim[8]: id-evidence-claim-platform-ccrequirement
+                    -> [UTF8String] EN 419 221-5:2018
+            Claim[9]: id-evidence-claim-platform-cceallevel
+                    -> [UTF8String] EAL4+ALC_FLR.2,AVA_VAN.5
+          ReportedElement[2]: id-evidence-element-key
+            Claim[0]: id-evidence-claim-key-identifier
+                    -> [UTF8String] 3f0c2a8e-5b1d-4c7e-9a10-6d2f8b4e7c11
+            Claim[1]: id-evidence-claim-key-spki
+                    -> [SubjectPublicKeyInfo] id-ml-dsa-44 30820532300b0609608648016503040311038205210027c6...
+            Claim[2]: id-evidence-claim-key-purpose
+                    -> [KeyPurposes] id-evidence-key-capability-sign
+            Claim[3]: id-evidence-claim-key-sensitive
+                    -> [BOOLEAN] True
+            Claim[4]: id-evidence-claim-key-expiry
+                    -> [GeneralizedTime] 20291112184608Z
+        Signatures (1):
+          SignatureBlock[0]:
+            algorithm      : id-ml-dsa-87
+            signatureValue : dc54a3687ef49995cd30e08c... (4627 bytes)
+            AK Certificate : CN=Source HSM SRC-0001 Attestation Key,O=Example Source HSM Vendor
+        Intermediate Certificates: (1)
+          CN=Example Source Vendor Device CA,O=Example Source HSM Vendor
