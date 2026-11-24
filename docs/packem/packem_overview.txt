@@ -11,18 +11,20 @@ participant SourceHSM
 participant TargetHSM
 actor ImportingOperator
 
+ExportingOperator->ImportingOperator: Nonce_KEK
+
 ImportingOperator->TargetHSM: Create KEK for "import"
 TargetHSM-->ImportingOperator: UUID_Kek
 
-ImportingOperator->TargetHSM: Request Evidence (UUID_Kek)
+ImportingOperator->TargetHSM: Request Evidence (UUID_Kek, Nonce_KEK)
 TargetHSM-->ImportingOperator: Evidence(KEK)
 
-ImportingOperator->ExportingOperator: Evidence(KEK)
+ImportingOperator->ExportingOperator: Evidence(KEK), Nonce_Key
 
 ExportingOperator->ExportingOperator: Verify Evidence(KEK)
 
-ExportingOperator->SourceHSM: GeneratePACKeM(UUID_KeyS, Evidence(KEK))
-SourceHSM->SourceHSM: Generate Evidence on migrated key (UUID_KeyS)
+ExportingOperator->SourceHSM: GeneratePACKeM(UUID_KeyS, Evidence(KEK), Nonce_Key)
+SourceHSM->SourceHSM: Generate Evidence on migrated key (UUID_KeyS, Nonce_Key)
 SourceHSM->SourceHSM: Format value of migrated key using PKCS#8
 SourceHSM->SourceHSM: Encrypt Evidence+Key to PACKeM(Key,Evidence(Key))
 SourceHSM-->ExportingOperator: PACKeM(Key,Evidence(Key))

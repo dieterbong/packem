@@ -136,7 +136,7 @@ vendor-neutral message that:
   `AuthEnvelopedData` {{RFC5083}}.
 
 The target HSM is itself attested: the KEK to which the key is encrypted is
-described by a second Evidence, Evidence(KEK), produced by the target HSM.
+described by another Evidence, Evidence(KEK), produced earlier by the target HSM.
 The exporting side (the Exporting Operator or the Source HSM) verifies
 Evidence(KEK) before releasing the key.
 
@@ -193,7 +193,7 @@ Claims about compliance:
   for FIPS 140, and `ccmoduleid`, `ccboot`, `ccscheme`, `ccrequirement` and
   `cceallevel` for Common Criteria. As that document notes, these claims
   report the mode of operation of the HSM, not its certification status,
-  which a Relying Party has to confirm from the records of the scheme.
+  which a Verifier has to confirm with available endorsements.
 
 UUID_KeyS:
 : The identifier of the Migrated Key on the Source HSM.
@@ -202,7 +202,7 @@ UUID_KeyT:
 : The identifier of the Migrated Key on the Target HSM, assigned at ingestion.
 
 UUID_Kek:
-: The identifier the Target HSM assigns to a KEK.
+: The identifier of the KEK located on the Target HSM.
 
 Each HSM assigns its key identifiers independently, and each identifier is
 unique within the HSM that assigned it. UUID_KeyS and UUID_KeyT therefore
@@ -215,35 +215,36 @@ values.
 consumed.
 
 ~~~ aasvg
-Exporting           Source             Target           Importing
-Operator              HSM                HSM             Operator
-   |                   |                  |                  |
-   |                   |                  |<-- 1. Create KEK |
-   |                   |                  |--- UUID_Kek ---->|
-   |                   |                  |<-- 2. Request    |
-   |                   |                  |   Evidence(KEK)  |
-   |                   |                  |-- Evidence(KEK)->|
-   |<------------------- 3. Evidence(KEK) -------------------|
-   |                   |                  |                  |
-   | 4. Verify Evidence(KEK)              |                  |
-   |                   |                  |                  |
-   |-- 5. GeneratePACKeM(UUID_KeyS,       |                  |
-   |      Evidence(KEK)) ->|              |                  |
-   |                   | a. Evidence(Key) |                  |
-   |                   | b. PKCS #8 key   |                  |
-   |                   | c. encrypt to KEK|                  |
-   |<-- PACKeM message-|                  |                  |
-   |                   |                  |                  |
-   |------------------- 6. PACKeM message ------------------>|
-   |                   |                  |  (Evidence(Key)  |
-   |                   |                  |   inspectable)   |
-   |                   |                  |<-- 7. Ingest     |
-   |                   |                  |  (UUID_Kek, msg) |
-   |                   |                  | a. decrypt       |
-   |                   |                  | b. derive attrs  |
-   |                   |                  |    from Evidence |
-   |                   |                  | c. create key    |
-   |                   |                  |--- UUID_KeyT --->|
+Exporting                 Source             Target             Importing
+Operator                    HSM                HSM               Operator
+   |                         |                  |                    |
+   |                         |                  |<-- 1. Create KEK   |
+   |                         |                  |--- UUID_Kek ------>|
+   |                         |                  |<-- 2. Request      |
+   |                         |                  |   Evidence(KEK)    |
+   |                         |                  |--- Evidence(KEK) ->|
+   |<----------------------- 3. Evidence(KEK) -----------------------|
+   |                         |                  |                    |
+   | 4. Verify Evidence(KEK) |                  |                    |
+   |                         |                  |                    |
+   |--- 5. GeneratePACKeM(   |                  |                    |
+   |      UUID_KeyS,         |                  |                    |
+   |      Evidence(KEK)) --->|                  |                    |
+   |                         | a. Evidence(Key) |                    |
+   |                         | b. PKCS #8 key   |                    |
+   |                         | c. encrypt to KEK|                    |
+   |<---- PACKeM message-----|                  |                    |
+   |                         |                  |                    |
+   |------------------------ 6. PACKeM message --------------------->|
+   |                         |                  |  (Evidence(Key)    |
+   |                         |                  |   inspectable)     |
+   |                         |                  |<-- 7. Ingest       |
+   |                         |                  |  (UUID_Kek, msg)   |
+   |                         |                  | a. decrypt         |
+   |                         |                  | b. derive attrs    |
+   |                         |                  |    from Evidence   |
+   |                         |                  | c. create key      |
+   |                         |                  |--- UUID_KeyT ----->|
 ~~~
 {: #fig-flow title="PACKeM message flow"}
 
@@ -253,7 +254,7 @@ Operator              HSM                HSM             Operator
 3. Evidence(KEK) is conveyed to the Exporting Operator. The channel is out of
    scope.
 4. The Exporting Operator verifies Evidence(KEK) ({{verify-kek}}). This
-   establishes that the KEK is held by a genuine HSM whose vendor the
+   establishes that the KEK is held by a genuine HSM from a vendor the
    Exporting Operator trusts, and, when Evidence(KEK) reports it
    `device-bound`, that the KEK is unique to that HSM.
 5. The Exporting Operator asks the Source HSM to produce a PACKeM message for
@@ -279,8 +280,8 @@ GeneratePACKeM, IngestPACKeM) are not specified by this document.
 
 ## Overall Structure
 
-A PACKeM message is a CMS `ContentInfo` {{RFC5652}} whose `contentType` is
-`id-ct-authEnvelopedData` and whose content is an `AuthEnvelopedData`
+A PACKeM message is a CMS `ContentInfo` {{RFC5652}} with a `contentType` of
+`id-ct-authEnvelopedData` and where the content is an `AuthEnvelopedData`
 {{RFC5083}}:
 
 ~~~ asn1
@@ -330,9 +331,7 @@ The `authEncryptedContentInfo.contentType` MUST be `id-ct-privateKeyInfo`
 Migrated Key.
 
 The private key format inside `OneAsymmetricKey` is the one defined for the
-algorithm of the Migrated Key. For ML-DSA keys {{RFC9881}}, the `seed` format
-SHOULD be used. A Source HSM that holds only the expanded key MAY use the
-`expandedKey` or `both` format.
+algorithm of the Migrated Key.
 
 `OneAsymmetricKey.attributes` MAY be present. They are confidential and are
 not used for attribute derivation; Evidence(Key) is authoritative
@@ -345,8 +344,8 @@ the PACKeM message, while `OneAsymmetricKey.attributes` is encrypted with the
 key. On the other hand, Evidence(Key) provides a much stronger bond between
 the key and its attributes: it is signed by an attestation key of the Source
 HSM and bound to the key by its `spki` claim, whereas
-`OneAsymmetricKey.attributes` is only protected by the content encryption,
-whose key is chosen by the sender.
+`OneAsymmetricKey.attributes` is only protected by the content encryption
+using a key is chosen by the sender.
 
 ## Content Encryption {#cea}
 
@@ -401,7 +400,7 @@ attributes, each with exactly one value:
 
 1. `contentType` ({{Section 11.1 of RFC5652}}), with the value
    `id-ct-privateKeyInfo`;
-2. `id-aa-packem-evidence` ({{evidence-attr}}), whose value is Evidence(Key).
+2. `id-aa-packem-evidence` ({{evidence-attr}}), with a value containing Evidence(Key).
 
 As required by {{RFC5083}}, `authAttrs` is DER encoded. Its encoding, with the
 SET OF tag substituted for the `[1]` IMPLICIT tag, is the additional
@@ -437,6 +436,12 @@ that rule. This specification places no requirement of its own on the
 `spki` claim. A PACKeM verifier does not reject Evidence because a key element
 lacks an `identifier` claim.
 
+The attestation key signing Evidence(Key) MUST have a certificate satisfying
+{{I-D.ietf-rats-pkix-key-attestation}} (KeyUsage digitalSignature; EKU
+`id-kp-attestationKey`). The signature algorithms that implementations MUST
+support for Evidence(Key) and Evidence(KEK) are specified by the algorithm
+profile ({{algorithms}}).
+
 ## Evidence(KEK) {#kek-evidence}
 
 Evidence(KEK) is produced by the Target HSM and describes the KEK. In addition
@@ -444,8 +449,7 @@ to the rules of {{I-D.ietf-rats-pkix-key-attestation}}, it:
 
 * MUST contain exactly one key element describing the KEK. Its `identifier`
   claim, when present, is UUID_Kek. The key element MUST contain the claims:
-  * `spki`: the KEK public key, whose algorithm MUST be the KEM of the
-    algorithm profile ({{algorithms}});
+  * `spki`: the KEK public key;
   * `purpose`: MUST contain exactly one purpose, determined by the KEK
     algorithm: `decapsulate` when the KEK is a KEM key, or `unwrap` when the
     KEK is a key-wrapping or key-transport key. No other purpose is
@@ -476,8 +480,9 @@ is included as part of the PACKeM message. In addition to the rules of
 
 * MUST contain exactly one key element (`id-evidence-element-key`). This
   element describes the Migrated Key.
-* The `identifier` claim of the key element, when present, identifies the key
-  on the Source HSM only and has no meaning on the Target HSM.
+* The `identifier` claim of the key element identifies the key
+  on the Source HSM only. It is informational in nature and has no bearing on the
+  key recovered on the Target HSM.
 * The key element MUST contain the claims:
   * `spki`: the SubjectPublicKeyInfo of the Migrated Key. It MUST be the
     public key corresponding to the private key in the encrypted
@@ -493,22 +498,29 @@ is included as part of the PACKeM message. In addition to the rules of
   attestation key, as required by the Evidence specification.
 * The transaction element MAY contain `nonce` and `timestamp` claims.
 
-The attestation key signing Evidence(Key) MUST have a certificate satisfying
-{{I-D.ietf-rats-pkix-key-attestation}} (KeyUsage digitalSignature; EKU
-`id-kp-attestationKey`). The signature algorithms that implementations MUST
-support for Evidence(Key) and Evidence(KEK) are specified by the algorithm
-profile ({{algorithms}}).
+## Use of Nonce in exchanged Evidence {#evidence-nonce}
 
-The `nonce` claim is OPTIONAL. Whether a nonce is used, and how it is
+Whether a nonce is used when exchanging Evidence, and how it is
 distributed between the Importing Operator and the Exporting Operator, is a
 policy decision between those two parties and is out of scope for this
-document. For example, the Importing Operator could send a nonce together with
-Evidence(KEK), and the Exporting Operator would pass it to the Source HSM with
-the GeneratePACKeM request. When the parties have agreed on a nonce, the Source
-HSM MUST include it unchanged in the `nonce` claim of Evidence(Key). A verifier
-that expects a nonce MUST reject a message whose Evidence(Key) does not carry
-that value. A verifier that does not expect one does not check the claim. See
-{{freshness}}.
+document.
+
+It is important to note that the nonce ensures the "freshness" of the generated Evidence
+and does not relate as to the age of the exchanged information. In other words,
+it does not guarantee that the KEK is a new key for a PACKeM exchange.
+
+Evidence(KEK) binds the KEK with its platform and confers
+information about the management of the key and the compliance of the platform.
+The nonce (None_KEK) ensures that the information carried by the Evidence is newer than the
+time when the nonce was generated. However, it does not offer insights as to
+when the KEK was generated.
+
+On the other hand, in the case of Evidence(Key), the nonce ensures that Evidence(Key)
+was generated later than when the nonce (Nonce_Key) was generated.
+
+If nonces are used in the protocol, it is SUGGESTED that the values of Nonce_KEK and Nonce_Key
+be different. Nonce_KEK to be effective should be generated of obtained by the Exporting Operator;
+Nonce_Key should be generated or obtained by the Importing Operator.
 
 # Processing {#processing}
 
@@ -518,45 +530,35 @@ Before a PACKeM message is generated, Evidence(KEK) MUST be verified, either
 by the Exporting Operator or by the Source HSM. Which of the two performs the
 verification depends on the Source HSM vendor and on the level of automation
 available: the Exporting Operator may verify Evidence(KEK) manually, or the
-Source HSM may verify it automatically as part of GeneratePACKeM. This choice
+Source HSM may verify it automatically as part of the function GeneratePACKeM. This choice
 is outside the scope of this specification, which defines the PACKeM message.
 The verification consists of the following steps:
 
-1. Verify Evidence(KEK) as specified in
-   {{I-D.ietf-rats-pkix-key-attestation}}. At least one signature block MUST
-   verify with an attestation key whose certificate chains to a trust anchor
-   of the Target HSM's vendor that the verifier accepts.
-2. Check that Evidence(KEK) meets the requirements of {{kek-evidence}}. In
-   particular, the KEK MUST have exactly the one purpose that fits its
-   algorithm (`decapsulate` for a KEM), and MUST NOT be reported extractable.
-3. Apply local policy, for example the acceptable target vendors, the
-   identity of the Target HSM (such as its serial number), the claims about
-   compliance of the Target HSM, or a nonce supplied by the Exporting
-   Operator. The policy
-   SHOULD require that the KEK be reported `device-bound`
-   ({{kek-attestation}}). The content of this policy is out of scope of this
-   specification.
+1. Verify the validity of Evidence(KEK) as specified in {{I-D.ietf-rats-pkix-key-attestation}}.
+2. Check that Evidence(KEK) meets the requirements of {{kek-evidence}}.
+3. Verify that the validity of Evidence(KEK) is consistent with the information found within.
+   For example, if the Evidence reports a given vendor, it might be prudent to ensure that the
+   the validated signature is originating from the same vendor.
 
-## Generation by the Source HSM {#generation}
+## Generation by the Source HSM with GeneratePACKeM {#generation}
 
-Given the Migrated Key and a verified Evidence(KEK), the Source HSM:
+Given the Migrated Key, a verified Evidence(KEK) and Nonce_Key, the Source HSM:
 
 1. Extracts the KEK SubjectPublicKeyInfo from the `spki` claim of
    Evidence(KEK) and computes the `rid` ({{recipient}}).
-2. Produces Evidence(Key) ({{key-evidence}}).
-3. Encodes the Migrated Key as a DER `OneAsymmetricKey`.
-4. Generates a random CEK and the random parameters of the content-encryption
+2. Produces Evidence(Key) including Nonce_Key ({{key-evidence}}).
+3. Generates a random CEK and the random parameters of the content-encryption
    algorithm (for example, a nonce).
-5. Performs the KEM encapsulation with the KEK public key, derives the
+4. Performs the KEM encapsulation with the KEK public key, derives the
    key-encryption key with the KDF using the DER-encoded
    `CMSORIforKEMOtherInfo` as info {{RFC9629}}, and wraps the CEK.
-6. Builds `authAttrs` ({{auth-attrs}}), computes the AAD, and encrypts the
-   `OneAsymmetricKey` with the content-encryption algorithm.
+5. Encodes the Migrated Key as a DER `OneAsymmetricKey`.
+6. Builds `authAttrs` ({{auth-attrs}})
+7. Computes the AAD from `authAttrs` and encrypts the `OneAsymmetricKey` with the 
+   content-encryption algorithm.
+8. Assembles the `AuthEnvelopedData` and the `ContentInfo`.
 
-All algorithms are those of the algorithm profile ({{algorithms}}).
-7. Assembles the `AuthEnvelopedData` and the `ContentInfo`.
-
-A Source HSM MUST apply its own export policy before step 2, for example
+A Source HSM MUST apply its own export policy during this process, for example
 requiring authorization or dual control for the export of the key. This
 policy is out of scope.
 
@@ -569,43 +571,39 @@ decryption*:
 1. Structure: the message conforms to {{format}}.
 2. Evidence(Key) verifies according to {{I-D.ietf-rats-pkix-key-attestation}}
    and chains to an accepted trust anchor of the Source HSM's vendor.
-3. Evidence(Key) conforms to {{key-evidence}}.
-4. Expected source: Evidence(Key) describes the Migrated Key and the Source
+3. If Nonce_Key is used, ensure that the value matches the one found in Evidence(Key).
+4. Evidence(Key) conforms to {{key-evidence}}.
+5. Expected source: Evidence(Key) describes the Migrated Key and the Source
    HSM that the Importing Operator expects, as agreed with the Exporting
    Operator. The Importing Operator SHOULD compare the `spki` claim with the
    public key of the expected Migrated Key, and SHOULD compare platform claims
    that identify the Source HSM, such as `hwserial`, with their expected
-   values. The `spki` claim is the reliable identification of the Migrated
-   Key, since the `identifier` claim is optional and only meaningful on the
-   Source HSM. How the expected values are communicated is out of scope of
+   values. How the expected values are communicated is out of scope of
    this specification. See {{substitution}}.
-5. Local policy, for example nonce, claims about compliance, or permitted
-   purposes.
+6. Any other details required by local policy such as claims about compliance, or
+   permitted purposes.
 
 ## Ingestion by the Target HSM {#ingestion}
 
 The Target HSM, given the PACKeM message and UUID_Kek:
 
-1. Performs the checks of {{inspection}}. The Target HSM MUST be configured
-   with the trust anchors it accepts for source vendors.
-2. Locates the KEK designated by UUID_Kek and checks that the `rid` matches it.
-3. Decapsulates `kemct`, derives the key-encryption key, unwraps the CEK, and
+1. Locates the KEK designated by UUID_Kek and checks that the `rid` matches it.
+2. Decapsulates `kemct`, derives the key-encryption key, unwraps the CEK, and
    decrypts `encryptedContent` with the content-encryption algorithm, using
    the AAD computed from the received `authAttrs`. If authentication fails, the message MUST be
    rejected.
-4. Parses the `OneAsymmetricKey`, computes the corresponding public key, and
+3. Parses the `OneAsymmetricKey`, computes the corresponding public key, and
    compares its DER-encoded SubjectPublicKeyInfo with the `spki` claim of the
    Evidence(Key) key element. If they differ, the message MUST be rejected.
-5. Derives the attributes of the new key from Evidence(Key) ({{derivation}}),
-   creates the key, and assigns it a new identifier, UUID_KeyT. That identifier
-   is unique within the Target HSM and independent of UUID_KeyS. The
-   Target HSM MUST NOT use the `identifier` claim of Evidence(Key), when
-   present, as the identifier of the new key. It MAY record the claim as
-   provenance information.
+4. Derives the attributes of the new key from Evidence(Key) ({{derivation}}).
+5. Creates the key using the decrypted value and the derived attributes, and assigns it a new
+   identifier: UUID_KeyT. That identifier is unique within the Target HSM and independent of UUID_KeyS. 
+   The Target HSM MUST NOT use the `identifier` claim of Evidence(Key) as the identifier of the new key.
+   It MAY record the claim as provenance information.
 
 The Target HSM MUST NOT create the key if any of these steps fail.
 
-A Target HSM MUST apply its own import policy before step 3, for example
+A Target HSM MUST apply its own import policy during this process, for example
 requiring authorization or a quorum of operators for the ingestion of a key.
 The same applies to the creation of the KEK. This policy is out of scope
 ({{authorization}}).
@@ -634,8 +632,6 @@ attribute of the same name {{PKCS11}}:
 A capability that is not listed in `purpose` MUST NOT be enabled on the
 imported key. Furthermore:
 
-* the identifier of the imported key is UUID_KeyT, assigned by the
-  Target HSM, not the `identifier` claim of Evidence(Key);
 * `CKA_LOCAL` is false, because the key was not generated on the Target HSM;
 * `CKA_NEVER_EXTRACTABLE` is false, because the key has been extracted;
 * the protection of the imported key MUST NOT be less restrictive than
@@ -648,7 +644,7 @@ imported key. Furthermore:
   over to the imported key and MUST NOT allow a later one. When the attribute
   that records it has a coarser granularity, such as `CKA_END_DATE` (a date)
   {{PKCS11}}, the value MUST be rounded down, so that the key is not usable
-  after the reported expiry. A Target HSM SHOULD NOT ingest a key whose
+  after the reported expiry. A Target HSM SHOULD NOT ingest a key with an
   expiry has already passed. As noted in {{I-D.ietf-rats-pkix-key-attestation}},
   enforcing an expiry depends on the reliability of the HSM's clock.
 
@@ -657,12 +653,24 @@ conditions, should be described in Evidence(Key) is an open issue. The
 existing PKCS #11-derived claims cannot distinguish such a key from a freely
 exportable one.
 
+## Compute AAD from authAttrs {#aad-computation}
+
+TBD
+
 # Algorithm Profiles {#algorithms}
+
+The aim of defining algorithm profiles is to foster interoperability between different
+vendors and providing a clear nomenclature when referring to a set of algorithms.
+
+It is algorithm profiles other than the ones defined in this specification may be developed.
+When designing a new algorithm profile, selection of algorithms should be conservative and
+favour higher bit strenghts.
 
 An algorithm profile specifies every algorithm used in a PACKeM message and in
 the Evidence exchanged by the parties:
 
-* the KEM of the KEK, which is the `kem` of `KEMRecipientInfo`;
+* the algorithm associated with the generation of the KEK;
+* the key encapsulation mechanism used with the KEK (which is the `kem` of `KEMRecipientInfo`);
 * the key-derivation function (`kdf`) and the length of the key-encryption key
   (`kekLength`);
 * the key-wrap algorithm (`wrap`);
@@ -687,9 +695,9 @@ that of its algorithm and parameters; for ML-KEM and ML-DSA, the NIST security
 categories 1, 3 and 5 correspond to 128, 192 and 256 bits. The protection of
 the Migrated Key in transit MUST NOT be weaker than the key itself:
 
-* A Source HSM MUST NOT produce a PACKeM message whose algorithm profile has
-  a lower security strength than the Migrated Key.
-* A verifier MUST reject a PACKeM message whose algorithm profile has a lower
+* A Source HSM MUST NOT produce a PACKeM message with an algorithm profile associated
+  with a lower security strength than the Migrated Key.
+* A verifier MUST reject a PACKeM message with an algorithm profile with a lower
   security strength than the key described by the `spki` claim of
   Evidence(Key). A verifier that cannot determine the security strength of
   the Migrated Key's algorithm cannot perform this check and SHOULD report
@@ -756,7 +764,7 @@ or signs is under the attacker's control.
 The check of the expected source (step 4 of {{inspection}}) addresses this
 threat: the Importing Operator compares the public key and the identity of the
 Source HSM reported in Evidence(Key) with the values agreed with the Exporting
-Operator. A nonce agreed between the operators ({{freshness}}) also prevents
+Operator. Nonce values agreed between the operators ({{freshness}}) also prevent
 the substitution of a message produced before the transaction. Without either
 check, the Importing Operator cannot distinguish a legitimate message from a
 substituted one.
@@ -787,7 +795,7 @@ would only cover the export mechanisms that it describes, which is why
 whoever holds a copy of the KEK can decrypt the PACKeM message
 ({{kek-lifetime}}), and the Migrated Key can escape the destination platform.
 
-## The PACKeM Message Is Public; the KEK Protects the Key {#kek-lifetime}
+## The PACKeM Message Is Public; the KEK Protects the Migrated Key {#kek-lifetime}
 
 Implementers and operators MUST assume that a PACKeM message is public
 information. Once produced, it may be copied, stored and retained by any party
@@ -833,8 +841,8 @@ which neither reports nor proves it.
 
 A PACKeM message does not, by itself, prove that it was produced for the
 current transaction. Freshness is established only if the Importing Operator
-and the Exporting Operator agree to use a nonce ({{key-evidence}}). Without a
-nonce, an old PACKeM message cannot be distinguished from a new one.
+and the Exporting Operator agree to use a nonce values when exchanging Evidence ({{key-evidence}}).
+Without a nonce, an old PACKeM message cannot be distinguished from a new one.
 
 Nothing in this specification prevents an Importing Operator from reusing a
 KEK for multiple transactions. Evidence(KEK) does not reveal whether the KEK has
@@ -856,12 +864,12 @@ enforce single use. Consequences of KEK reuse include:
   which it was agreed. It does not limit how many times, or how late, the
   Target HSM ingests the message.
 
-Parties concerned with these risks can agree, as a matter of policy, on a
-nonce per transaction, on single-use or short-lived import KEKs, or on the
+Parties concerned with these risks can agree, as a matter of policy, on exchanging
+nonce values, on single-use or short-lived import KEKs, or on the
 Target HSM detecting repeated ingestion of the same message or key, for
 example by comparing the public key of a new import with that of existing
-keys. None of
-these measures is visible in, or enforced by, the PACKeM message itself.
+keys. None of these measures is visible in, or enforced by, the PACKeM message
+itself.
 
 ## Visibility of Evidence {#visibility}
 
@@ -901,7 +909,7 @@ break those algorithms forge Evidence, with two different consequences:
   Evidence(KEK) accepts ({{verify-kek}}).
 
 An Exporting Operator SHOULD accept for Evidence(KEK) only signature
-algorithms whose security strength is at least that of the Migrated Key. Each
+algorithms where the security strength is at least that of the Migrated Key. Each
 additional algorithm profile needs a similar analysis.
 
 # IANA Considerations
