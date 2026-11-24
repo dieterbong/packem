@@ -272,7 +272,7 @@ class Policy:
     allowed_purposes: frozenset[str] | None = None
     # Spec "Derivation of Key Attributes": a Migrated Key whose expiry has passed SHOULD NOT be ingested.
     reject_expired: bool = True
-    # Expected source (spec "Inspection", step 4): the key and Source HSM agreed with the
+    # Expected source (spec "Inspection", step 5): the key and Source HSM agreed with the
     # Exporting Operator. expected_platform maps platform claim names to expected values.
     expected_key_spki: bytes | None = None
     expected_platform: dict | None = None

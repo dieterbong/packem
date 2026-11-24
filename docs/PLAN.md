@@ -293,7 +293,7 @@ Claims the draft makes mandatory, so they are added as well:
 |---|---|---|
 | key | `identifier` | Draft §5.2: a key element MUST report `identifier`. |
 | transaction | `ak-spki` | Draft §6.2: the Attesting Environment MUST add one per signing AK. |
-| transaction | `nonce` | **OPTIONAL since 2026-11-07**: the overview diagram has no nonce flow, so freshness is open question §6.10. Included only when supplied. |
+| transaction | `nonce` | **OPTIONAL** (2026-11-07). Since 2026-11-24 the diagram has Nonce_Key (Importing Operator → Source HSM); included only when supplied. Evidence(KEK) likewise carries Nonce_KEK (Exporting Operator → Target HSM). |
 
 Optional: transaction `timestamp`.
 
@@ -306,23 +306,24 @@ Roles:
 - **TargetHSM**: receives the key, and is the Attester for Evidence(KEK).
 - **ImportingOperator**: operates the TargetHSM.
 
-Flow:
+Flow (nonces added 2026-11-24; they are optional):
 
-1. ImportingOperator → TargetHSM: create a KEK for "import". The TargetHSM
+1. ExportingOperator → ImportingOperator: Nonce_KEK.
+2. ImportingOperator → TargetHSM: create a KEK for "import". The TargetHSM
    returns `UUID_Kek`.
-2. ImportingOperator → TargetHSM: request Evidence(UUID_Kek). The TargetHSM
-   returns **Evidence(KEK)**.
-3. ImportingOperator → ExportingOperator: Evidence(KEK).
-4. ExportingOperator verifies Evidence(KEK).
-5. ExportingOperator → SourceHSM: `GeneratePACKeM(UUID_KeyS, Evidence(KEK))`.
-   The SourceHSM then:
-   - generates Evidence(Key);
+3. ImportingOperator → TargetHSM: request Evidence(UUID_Kek, Nonce_KEK). The
+   TargetHSM returns **Evidence(KEK)**.
+4. ImportingOperator → ExportingOperator: Evidence(KEK), Nonce_Key.
+5. ExportingOperator verifies Evidence(KEK).
+6. ExportingOperator → SourceHSM:
+   `GeneratePACKeM(UUID_KeyS, Evidence(KEK), Nonce_Key)`. The SourceHSM then:
+   - generates Evidence(Key), with Nonce_Key;
    - formats the key as PKCS #8;
    - encrypts the key for the KEK, with Evidence(Key) attached;
    - returns **PACKeM(Key, Evidence(Key))**.
-6. ExportingOperator → ImportingOperator: the PACKeM message. *The
+7. ExportingOperator → ImportingOperator: the PACKeM message. *The
    ImportingOperator can inspect Evidence(Key) without decrypting.*
-7. ImportingOperator → TargetHSM: `IngestPACKeM(UUID_Kek, PACKeM)`. The
+8. ImportingOperator → TargetHSM: `IngestPACKeM(UUID_Kek, PACKeM)`. The
    TargetHSM then:
    - decrypts with the KEK;
    - **derives the key attributes from Evidence(Key)**;
@@ -343,9 +344,10 @@ Consequences for the design:
     `extractable`, if present, MUST be false;
   - a platform element SHOULD be present;
   - signed by the TargetHSM's AK.
-- **No nonce flows from the target side to the SourceHSM in the diagram.** The
-  nonce in Evidence(Key) is therefore **optional** in the format, and freshness
-  is an open question (§6).
+- **Nonces are optional** (2026-11-24 diagram). Nonce_KEK comes from the
+  ExportingOperator (the verifier of Evidence(KEK)) and Nonce_Key from the
+  ImportingOperator (the verifier of Evidence(Key)). Spec section
+  "Use of Nonces in Exchanged Evidence" (#evidence-nonce).
 - **Key identifiers are per-HSM** (2026-11-07; renamed 2026-11-10). Each HSM
   assigns its own unique identifier. UUID_KeyS (source) appears in
   Evidence(Key) as `identifier`; the TargetHSM assigns a new UUID_KeyT at
@@ -387,7 +389,7 @@ Consequences for the design:
 10. ~~Freshness / replay~~: **decided (2026-11-07).** Whether to use a nonce,
     and how to distribute it between the Exporting and Importing Operators, is
     a **policy decision between the two parties**. The nonce is OPTIONAL in
-    Evidence(Key). If one is agreed, the SourceHSM MUST include it unchanged,
+    Evidence(Key) (Nonce_Key) and in Evidence(KEK) (Nonce_KEK, 2026-11-24). If one is agreed, the SourceHSM MUST include it unchanged,
     and a verifier expecting it MUST check it. The Security Considerations state
     that **nothing prevents an Importing Operator from reusing a KEK for
     multiple transactions**, and list the consequences.
@@ -453,7 +455,9 @@ Verifier semantics:
 
 - The Bash sandbox (bubblewrap) fails to start in this directory with
   `Can't create file at .../packem/.claude/settings.json: Read-only file system`.
-  Commands have been run with the sandbox disabled.
+  Commands have been run with the sandbox disabled. On 2026-11-24 it failed
+  differently: `apply-seccomp: write /proc/self/setgroups (nested userns is
+  capability-restricted ...)`, so no shell command could run in the sandbox.
 - OpenSSL 3.5.5 is available. Interop findings:
   - **OpenSSL bug:** it decodes AuthEnvelopedData `authAttrs` as
     `[2] IMPLICIT SET OF X509_ALGOR`, but RFC 5083 §2.1 says
@@ -538,6 +542,7 @@ Verifier semantics:
 | 2026-11-13 | **Terminology vs. the CM WG threat model** (user): `docs/pkic_cm/threats.txt` predates the spec. "PACKeM message" replaces "key migration artifact", and "HSM" replaces "Cryptographic Module"/"CM". The spec keeps its own terms; no mapping is added to its Terminology. |
 | 2026-11-13 | **Threat review suggestions 5 and 6 applied** (user). (5) Algorithm Choices: forging Evidence(KEK) via a weaker accepted signature algorithm lets an attacker substitute its KEK and decrypt the Migrated Key; an Exporting Operator SHOULD accept for Evidence(KEK) only signature algorithms at least as strong as the Migrated Key (not enforced by the verifier; `verify_kek_evidence(accepted_signature_algorithms=)` exists). (6) "Visibility of Evidence(Key)" became "Visibility of Evidence" (#visibility) and covers what Evidence(KEK) discloses. `docs/pkic_cm/threats.txt` rewritten in the spec's terms (PACKeM message, HSM, Source/Target HSM, Importing Operator, Migrated Key, ingest). Only suggestion 3 remains. |
 | 2026-11-13 | **Threat review suggestion 3 applied (threat 3.2, Semantics)** (user). Derivation of Key Attributes: protection MUST NOT be less restrictive than reported (`sensitive` true → CKA_SENSITIVE true; `extractable` false → CKA_EXTRACTABLE false); less restrictive values SHOULD be carried over; stricter MAY. `expiry` MUST be carried over and never extended; coarser attributes such as CKA_END_DATE are rounded down; a Target HSM SHOULD NOT ingest an expired key. Verifier: `Policy.reject_expired` (default true; CLI `--allow-expired`), derived attributes show "expiry (enforced)" and CKA_END_DATE (expiry date − 1 day). The example Evidence(Key) now reports `sensitive=true` and an expiry 3 years ahead; `key_claims` JSON accepts ISO 8601 expiry. The "migratable only under conditions" editor's note stays open (PLAN §6.8). All six review suggestions are now applied. |
+| 2026-11-24 | **Nonces in both Evidence, user edit (commit c432455) integrated.** Diagram: ExportingOperator → ImportingOperator Nonce_KEK (in Evidence(KEK)); ImportingOperator → ExportingOperator Nonce_Key with Evidence(KEK), passed to GeneratePACKeM (in Evidence(Key)). Spec: Nonce_KEK/Nonce_Key in Terminology; figure and flow renumbered 1–8 with the nonces (optional); new section "Use of Nonces in Exchanged Evidence" (#evidence-nonce): policy decides; a nonce proves the Evidence is newer than the nonce, not the age of the KEK; RECOMMENDED that the two differ; each nonce comes from the party verifying that Evidence; the producing HSM MUST report an agreed nonce unchanged and a verifier expecting one MUST reject Evidence without it (restored from the previous text). Verification of Evidence(KEK) gained steps 4 (Nonce_KEK) and 5 (local policy, device-bound). Other edits from the same commit: the AK certificate rule now covers Evidence(KEK) and Evidence(Key); the ML-DSA "seed SHOULD" rule and the "KEK spki MUST be the profile's KEM" wording are removed (the `kem` field rule still requires it); ingestion no longer repeats the inspection checks; generation reordered (8 steps). New section "Computation of the AAD from authAttrs" (#aad-computation, RFC 5083 §2.2), filled in from the user's TBD. Cross-references fixed (spki comparison = ingestion step 3; expected source = inspection step 5). Code: no change needed (`build_kek_evidence(nonce=)`, `verify_kek_evidence(expected_nonce=)`, `generate(nonce=)`, `Policy.expected_nonce` already exist). |
 | 2026-11-07 | **The spec is not IETF work** (user): it is a contribution of the PKI Consortium Crypto Module WG (CM WG); the IETF tools are only used to render it. Front matter: `ipr: none` (removes the IETF Status of This Memo and IETF Trust copyright boilerplate; verified with xml2rfc 3.35.0), `workgroup: PKI Consortium CM WG`, and a `note_Copyright_Notice`: copyright held by the document authors. `category: std` (Standards Track) is kept: confirmed as the correct category by the user. |
 | 2026-11-06 | **New PACKeM OIDs** are created for this effort. For the PoC they are allocated from a fictitious arc, `1.3.6.1.4.1.32473.1` (RFC 5612 documentation PEN). See §3.1. |
 
