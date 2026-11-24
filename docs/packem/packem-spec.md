@@ -1119,7 +1119,15 @@ Pretty-print:
 {::include-fold examples/packem-report-target-hsm.txt}
 ~~~
 
-# Acknowledgments
+# Acknowledgements
 {:numbered="false"}
 
-TODO.
+This work was undertaken within the Crypto Module Working Group (CM WG) of
+the PKI Consortium {{PKIC}}. The authors thank the members of the working
+group for their feedback on this specification.
+
+Tools based on Artificial Intelligence (AI), including Large Language
+Models (LLMs), were used to draft and edit text, to review the
+specification, and to develop the reference implementation that produced
+the examples in {{examples}}. The authors made the design decisions and
+reviewed all of the content, and made every effort to ensure its accuracy.
