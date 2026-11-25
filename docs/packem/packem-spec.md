@@ -291,8 +291,9 @@ they are not used, steps 1 to 6 proceed without them.
    d. creates the key, assigns it a new identifier, UUID_KeyT, and returns
       it. UUID_KeyT is independent of UUID_KeyS.
 
-The interfaces between operators and HSMs (i.e., CreateKEK, RequestEvidence,
-GeneratePACKeM, IngestPACKeM) are not specified by this document.
+The functions that operators invoke on HSMs (CreateKEK, RequestEvidence,
+GeneratePACKeM and IngestPACKeM) are not specified by this document
+({{hsm-functions}}).
 
 # PACKeM Message Format {#format}
 
@@ -558,7 +559,8 @@ Before a PACKeM message is generated, Evidence(KEK) MUST be verified, either
 by the Exporting Operator or by the Source HSM. Which of the two performs the
 verification depends on the Source HSM vendor and on the level of automation
 available: the Exporting Operator may verify Evidence(KEK) manually, or the
-Source HSM may verify it automatically as part of GeneratePACKeM.
+Source HSM may verify it automatically as part of GeneratePACKeM
+({{hsm-functions}}).
 
 The verification consists of the following steps:
 
@@ -578,7 +580,8 @@ The verification consists of the following steps:
 ## Generation by the Source HSM with GeneratePACKeM {#generation}
 
 Given the Migrated Key, a verified Evidence(KEK) and, when one is used,
-Nonce_Key, the Source HSM:
+Nonce_Key, the Source HSM performs the following steps as part of
+GeneratePACKeM ({{generate-packem}}):
 
 1. Extracts the KEK SubjectPublicKeyInfo from the `spki` claim of
    Evidence(KEK) and computes the `rid` ({{recipient}}).
@@ -597,7 +600,7 @@ Nonce_Key, the Source HSM:
 
 A Source HSM MUST apply its own export policy during this process, for example
 requiring authorization or dual control for the export of the key. This
-policy is out of scope.
+policy is left to the vendor ({{vendor-aspects}}).
 
 ## Inspection by the Importing Operator {#inspection}
 
@@ -623,7 +626,8 @@ decryption*:
 
 ## Ingestion by the Target HSM {#ingestion}
 
-The Target HSM, given the PACKeM message and UUID_Kek:
+Given the PACKeM message and UUID_Kek, the Target HSM performs the following
+steps as part of IngestPACKeM ({{ingest-packem}}):
 
 1. Locates the KEK designated by UUID_Kek and checks that the `rid` matches it.
 2. Decapsulates `kemct`, derives the key-encryption key, unwraps the CEK, and
@@ -644,8 +648,8 @@ The Target HSM MUST NOT create the key if any of these steps fail.
 
 A Target HSM MUST apply its own import policy during this process, for example
 requiring authorization or a quorum of operators for the ingestion of a key.
-The same applies to the creation of the KEK. This policy is out of scope
-({{authorization}}).
+The same applies to the creation of the KEK. This policy is left to the
+vendor ({{vendor-aspects}}, {{authorization}}).
 
 ## Derivation of Key Attributes {#derivation}
 
@@ -779,6 +783,87 @@ Editor's note: a future algorithm profile is expected to use composite ML-KEM
 algorithms {{I-D.ietf-lamps-pq-composite-kem}}. Because `KEMRecipientInfo`
 identifies the KEM by OID, this requires no change to the message structure.
 
+# HSM Functions {#hsm-functions}
+
+This section gives an overview of the two HSM functions that produce and
+consume a PACKeM message: GeneratePACKeM on the Source HSM, and IngestPACKeM
+on the Target HSM. Both functions are outside the scope of this
+specification, which defines the PACKeM message and the processing needed to
+produce and consume it ({{processing}}). How the functions are offered and
+invoked is left to the HSM vendor. The same applies to the other functions of
+the message flow ({{fig-flow}}): CreateKEK and RequestEvidence.
+
+Whatever its interface, a Source HSM produces PACKeM messages as specified in
+{{generation}}, and a Target HSM ingests them as specified in {{ingestion}}
+and {{derivation}}.
+
+## GeneratePACKeM {#generate-packem}
+
+GeneratePACKeM is invoked by the Exporting Operator on the Source HSM
+(step 6 of {{fig-flow}}).
+
+Inputs:
+: UUID_KeyS, which designates the Migrated Key; Evidence(KEK); and Nonce_Key,
+  when one is used ({{evidence-nonce}}).
+
+Output:
+: The PACKeM message.
+
+Processing:
+: The Source HSM verifies Evidence(KEK) when the Exporting Operator has not
+  done so ({{verify-kek}}), then generates the PACKeM message
+  ({{generation}}).
+
+## IngestPACKeM {#ingest-packem}
+
+IngestPACKeM is invoked by the Importing Operator on the Target HSM (step 8 of
+{{fig-flow}}).
+
+Inputs:
+: The PACKeM message and UUID_Kek, which designates the KEK.
+
+Output:
+: UUID_KeyT, the identifier of the imported key.
+
+Processing:
+: The Target HSM decrypts the Migrated Key, verifies its binding to
+  Evidence(Key), derives the attributes of the new key from Evidence(Key) and
+  creates the key ({{ingestion}}, {{derivation}}).
+
+## Aspects Left to the Vendor {#vendor-aspects}
+
+The functions GeneratePACKeM and IngestPACKeM have signatures similar to
+those of the key wrapping and unwrapping functions found in many
+cryptographic modules, such as `C_WrapKey` and `C_UnwrapKey` of {{PKCS11}}.
+Unlike `C_UnwrapKey`, which takes the attributes of the new key from a
+template supplied by the caller, IngestPACKeM derives them from
+Evidence(Key) ({{derivation}}). The functions are purposefully not
+specified by this document, so that vendors can innovate in the automation
+that the functions provide.
+
+For example, a Source HSM configured with the trust anchors of the Target
+HSM vendors it accepts can verify Evidence(KEK) and apply its export policy
+within GeneratePACKeM, without a manual verification by the Exporting
+Operator. Such automation does not relax the processing required by
+{{processing}}.
+
+The following aspects of these functions are left to the HSM vendor:
+
+* the interface of each function: its parameters, their encodings and the
+  reporting of errors;
+* the authentication of the operators who invoke the functions, and their
+  authorization, including the use of a quorum of operators (for example, M
+  of N authorization) or of dual control ({{authorization}});
+* the export policy of the Source HSM and the import policy of the Target
+  HSM, for example which keys may be exported, and to which vendors or
+  platforms they may be migrated;
+* whether GeneratePACKeM verifies Evidence(KEK) ({{verify-kek}}), whether
+  IngestPACKeM repeats the checks of {{inspection}}, and how the trust anchors
+  used for these verifications are configured;
+* the management of the KEK, for example its single use, retirement or
+  destruction ({{kek-lifetime}}), and the detection of repeated ingestion of
+  the same message or key ({{freshness}}).
+
 # Security Considerations
 
 ## What the Authentication Tag Does and Does Not Prove
@@ -858,16 +943,17 @@ use of the KEK private key.
 Consequently, Target HSMs SHOULD destroy or retire an import KEK after use.
 Destroying the KEK is the only way to end the exposure of keys migrated to it.
 How and when a KEK is destroyed or retired, and how its use is limited, are
-functions of the Target HSM and its operator. They are out of scope for this
-specification, which defines no mechanism to request, signal or verify
-them.
+functions of the Target HSM and its operator, left to the vendor
+({{vendor-aspects}}). This specification defines no mechanism to request,
+signal or verify them.
 
 ## Authorization and Quorum {#authorization}
 
 The PACKeM message carries no authorization. Who may export a key, create an
 import KEK, or ingest a PACKeM message is decided by the local policy of the
 Source HSM and the Target HSM ({{generation}}, {{ingestion}}). This
-specification does not define that policy.
+specification does not define that policy, which is left to the vendor
+({{vendor-aspects}}).
 
 Without such a policy, a single operator can act alone at each step. On the
 importing side, a single operator could create a KEK on an HSM that is
@@ -883,8 +969,9 @@ Deployments that need protection against a single malicious or mistaken
 operator SHOULD require a quorum of operators (for example, M of N
 authorization) for the export of a key on the Source HSM, and for the
 creation of an import KEK and the ingestion of a PACKeM message on the Target
-HSM. A Target HSM that enforces a quorum does so outside the PACKeM message,
-which neither reports nor proves it.
+HSM. An HSM that enforces a quorum does so outside the PACKeM message, which
+neither reports nor proves it. How a quorum is configured and enforced is
+left to the vendor ({{vendor-aspects}}).
 
 ## Freshness, Replay and KEK Reuse {#freshness}
 
@@ -900,8 +987,9 @@ been used before or will be used again, and the Exporting Operator cannot
 enforce single use. Consequences of KEK reuse include:
 
 * A PACKeM message remains decryptable for as long as the KEK exists
-  ({{kek-lifetime}}). If `IngestPACKeM` is called several times with the same
-  KEK and PACKeM message, the Target HSM creates several copies of the
+  ({{kek-lifetime}}). If IngestPACKeM ({{ingest-packem}}) is called several
+  times with the same KEK and PACKeM message, the Target HSM creates several
+  copies of the
   Migrated Key, possibly at different times. Each copy is a distinct key
   object with its own UUID_KeyT, so the copies cannot be recognized as
   duplicates by their identifiers. Only their key material and public key are
