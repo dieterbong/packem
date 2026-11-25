@@ -123,9 +123,11 @@ ID_EVIDENCE_KEY_CAPABILITY_BY_NAME = {
 # --------------------------------------------------------------------------
 
 # 1.3.6.1.4.1.32473 = IANA PEN reserved for documentation (RFC 5612).
-FICTITIOUS_ROOT = "1.3.6.1.4.1.32473"
+# 1.3.6.1.4.1.64279 = IANA PEN reserved for PKI Consortium
+# 1.3.6.1.4.1.64279.2.1 = CM Working Group root issued by PKI Consortium 
+PKIC_CMWG_ROOT = "1.3.6.1.4.1.64279.2.1"
 
-ID_PACKEM = f"{FICTITIOUS_ROOT}.1"
+ID_PACKEM = f"{PKIC_CMWG_ROOT}.1"
 
 # Sub-arcs. Allocate new values here and record them in docs/PLAN.md.
 ID_PACKEM_MOD = f"{ID_PACKEM}.0"    # ASN.1 module identifiers
