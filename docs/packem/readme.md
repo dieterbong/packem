@@ -11,9 +11,9 @@ The content of the specification is captured in file "packem-spec.md" in kramdow
 The tools needed to create specification derivatives from the original content:
 
 ```shell
-$ sudo apt install ruby-full
-$ sudo gem install kramdown-rfc
-$ sudo apt install xml2rfc weasyprint fonts-noto aasvg
+$ sudo apt install plantuml
+$ sudo apt install ruby-kramdown-rfc2629
+$ sudo apt install xml2rfc aasvg
 ```
 
 ## Generate

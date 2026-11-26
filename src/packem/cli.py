@@ -261,7 +261,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(func=cmd_examples)
 
     s = sub.add_parser("kek-evidence", help="(TargetHSM) create an import KEK and Evidence(KEK)")
-    s.add_argument("--kek-id", required=True, help="KEK identifier (UUID_Kek)")
+    s.add_argument("--kek-id", required=True, help="KEK identifier (UUID_KEK)")
     g = s.add_mutually_exclusive_group(required=True)
     g.add_argument("--kek-key", help="existing ML-KEM private key")
     g.add_argument("--out-kek-key", help="create a new ML-KEM-1024 KEK and write it here")

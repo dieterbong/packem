@@ -201,7 +201,7 @@ UUID_KeyS:
 UUID_KeyT:
 : The identifier of the Migrated Key on the Target HSM, assigned at ingestion.
 
-UUID_Kek:
+UUID_KEK:
 : The identifier of the KEK located on the Target HSM.
 
 Nonce_KEK:
@@ -229,10 +229,10 @@ Operator                    HSM                HSM               Operator
    |------------------------ 1. Nonce_KEK -------------------------->|
    |                         |                  |                    |
    |                         |                  |<-- 2. Create KEK   |
-   |                         |                  |--- UUID_Kek ------>|
+   |                         |                  |--- UUID_KEK ------>|
    |                         |                  |<-- 3. Request      |
    |                         |                  |   Evidence(KEK)    |
-   |                         |                  |   (UUID_Kek,       |
+   |                         |                  |   (UUID_KEK,       |
    |                         |                  |    Nonce_KEK)      |
    |                         |                  |--- Evidence(KEK) ->|
    |<----------------- 4. Evidence(KEK), Nonce_Key ------------------|
@@ -252,7 +252,7 @@ Operator                    HSM                HSM               Operator
    |                         |                  |  (Evidence(Key)    |
    |                         |                  |   inspectable)     |
    |                         |                  |<-- 8. Ingest       |
-   |                         |                  |  (UUID_Kek, msg)   |
+   |                         |                  |  (UUID_KEK, msg)   |
    |                         |                  | a. decrypt         |
    |                         |                  | b. derive attrs    |
    |                         |                  |    from Evidence   |
@@ -266,11 +266,12 @@ they are not used, steps 1 to 6 proceed without them.
 
 1. The Exporting Operator provides Nonce_KEK to the Importing Operator.
 2. The Importing Operator asks the Target HSM to create a KEK for import. The
-   Target HSM returns an identifier for it (UUID_Kek).
+   Target HSM returns an identifier for it (UUID_KEK).
 3. The Importing Operator requests Evidence(KEK) ({{kek-evidence}}), giving
    the Target HSM Nonce_KEK.
 4. Evidence(KEK) is conveyed to the Exporting Operator, together with
-   Nonce_Key provided by the Importing Operator. The channel is out of scope.
+   Nonce_Key provided by the Importing Operator. The conveyance channel is 
+   out of scope of this specification.
 5. The Exporting Operator verifies Evidence(KEK) ({{verify-kek}}). This
    establishes that the KEK is held by a genuine HSM from a vendor the
    Exporting Operator trusts.
@@ -284,7 +285,7 @@ they are not used, steps 1 to 6 proceed without them.
    Evidence(Key) is not encrypted, the Importing Operator can appraise the
    migrated key before ingesting it ({{inspection}}).
 8. The Importing Operator submits the message to the Target HSM along with
-   UUID_Kek. The Target HSM:
+   UUID_KEK. The Target HSM:
    a. decrypts the key;
    b. verifies the binding to Evidence(Key);
    c. derives the attributes of the new key from Evidence(Key) ({{ingestion}});
@@ -469,7 +470,7 @@ Evidence(KEK) is produced by the Target HSM and describes the KEK. In addition
 to the rules of {{I-D.ietf-rats-pkix-key-attestation}}, it:
 
 * MUST contain exactly one key element describing the KEK. Its `identifier`
-  claim, when present, is UUID_Kek. The key element MUST contain the claims:
+  claim, when present, is UUID_KEK. The key element MUST contain the claims:
   * `spki`: the KEK public key;
   * `purpose`: MUST contain exactly one purpose, determined by the KEK
     algorithm: `decapsulate` when the KEK is a KEM key, or `unwrap` when the
@@ -489,6 +490,7 @@ to the rules of {{I-D.ietf-rats-pkix-key-attestation}}, it:
   out of scope of this specification.
 * MUST contain a transaction element with one `ak-spki` claim per signing
   attestation key, as required by the Evidence specification.
+* The transaction element MAY contain `nonce` and `timestamp` claims.
 
 Evidence(KEK) is not part of the PACKeM message. It is consumed by the
 Exporting Operator and the Source HSM.
@@ -626,10 +628,10 @@ decryption*:
 
 ## Ingestion by the Target HSM {#ingestion}
 
-Given the PACKeM message and UUID_Kek, the Target HSM performs the following
+Given the PACKeM message and UUID_KEK, the Target HSM performs the following
 steps as part of IngestPACKeM ({{ingest-packem}}):
 
-1. Locates the KEK designated by UUID_Kek and checks that the `rid` matches it.
+1. Locates the KEK designated by UUID_KEK and checks that the `rid` matches it.
 2. Decapsulates `kemct`, derives the key-encryption key, unwraps the CEK, and
    decrypts `encryptedContent` with the content-encryption algorithm, using
    the AAD computed from the received `authAttrs` ({{aad-computation}}). If
@@ -768,7 +770,7 @@ Implementations MUST support the Minimal PACKeM Profile
 | Key-encryption key length | 32 octets (`kekLength` 32) | {{RFC9936}} |
 | Key wrap | AES-256 key wrap: `id-aes256-wrap`, parameters absent | {{RFC3394}}, {{RFC3565}} |
 | Content encryption | AES-256-GCM: `id-aes256-GCM`, `GCMParameters` present with a 12-octet `aes-nonce` generated at random for each message and `aes-ICVlen` 16; 32-octet CEK | {{RFC5084}} |
-| Evidence signature | ML-DSA-87; implementations MUST support it and MAY support others | {{FIPS204}}, {{RFC9881}} |
+| Evidence signature | ML-DSA-87 | {{FIPS204}}, {{RFC9881}} |
 | Security strength | 256 bits: the profile can carry a Migrated Key of any security strength | {{SP800-57}} |
 {: #tab-minimal-profile title="Minimal PACKeM Profile"}
 
@@ -820,7 +822,7 @@ IngestPACKeM is invoked by the Importing Operator on the Target HSM (step 8 of
 {{fig-flow}}).
 
 Inputs:
-: The PACKeM message and UUID_Kek, which designates the KEK.
+: The PACKeM message and UUID_KEK, which designates the KEK.
 
 Output:
 : UUID_KeyT, the identifier of the imported key.
@@ -852,8 +854,8 @@ The following aspects of these functions are left to the HSM vendor:
 * the interface of each function: its parameters, their encodings and the
   reporting of errors;
 * the authentication of the operators who invoke the functions, and their
-  authorization, including the use of a quorum of operators (for example, M
-  of N authorization) or of dual control ({{authorization}});
+  authorization, including the use of a quorum of operators (for example,
+  M-of-N authorization) or of dual control ({{authorization}});
 * the export policy of the Source HSM and the import policy of the Target
   HSM, for example which keys may be exported, and to which vendors or
   platforms they may be migrated;
@@ -966,7 +968,7 @@ HSM of an accepted vendor passes the verification even when it is not the
 intended destination.
 
 Deployments that need protection against a single malicious or mistaken
-operator SHOULD require a quorum of operators (for example, M of N
+operator SHOULD require a quorum of operators (for example, M-of-N
 authorization) for the export of a key on the Source HSM, and for the
 creation of an import KEK and the ingestion of a PACKeM message on the Target
 HSM. An HSM that enforces a quorum does so outside the PACKeM message, which

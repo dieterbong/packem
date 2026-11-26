@@ -163,7 +163,7 @@ def verify_kek_evidence(
     ExportingOperator can check that the TargetHSM is the correct one. Deciding from
     its claims is local policy (out of scope of the spec), left to the caller.
     """
-    # PACKeM does not require the identifier claim (UUID_Kek), unlike the draft's §5.2.
+    # PACKeM does not require the identifier claim (UUID_KEK), unlike the draft's §5.2.
     ve = evidence.verify_evidence(der, trust_anchors, extra_certificates, at, accepted_signature_algorithms,
                                   require_key_identifier=False)
     ev = ve.evidence

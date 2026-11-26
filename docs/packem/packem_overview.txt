@@ -14,9 +14,9 @@ actor ImportingOperator
 ExportingOperator->ImportingOperator: Nonce_KEK
 
 ImportingOperator->TargetHSM: Create KEK for "import"
-TargetHSM-->ImportingOperator: UUID_Kek
+TargetHSM-->ImportingOperator: UUID_KEK
 
-ImportingOperator->TargetHSM: Request Evidence (UUID_Kek, Nonce_KEK)
+ImportingOperator->TargetHSM: Request Evidence (UUID_KEK, Nonce_KEK)
 TargetHSM-->ImportingOperator: Evidence(KEK)
 
 ImportingOperator->ExportingOperator: Evidence(KEK), Nonce_Key
@@ -38,7 +38,7 @@ note right
    Evidence(Key) from the PACKeM(...).
 end note
 
-ImportingOperator->TargetHSM: IngestPACKeM(UUID_Kek, PACKeM(Key,Evidence(Key)))
+ImportingOperator->TargetHSM: IngestPACKeM(UUID_KEK, PACKeM(Key,Evidence(Key)))
 TargetHSM->TargetHSM: Decrypt key value using KEK
 TargetHSM->TargetHSM: Derive attributes from Evidence
 TargetHSM->TargetHSM: Create new key: value + attributes
