@@ -17,6 +17,7 @@ keyword:
 author:
  -
     fullname: Jean-Pierre Fiset
+    ins: JP Fiset
     organization: Crypto4A Inc.
     email: jp@crypto4a.com
  -
@@ -25,6 +26,7 @@ author:
     email: jimg@crypto4a.com
  -
     fullname: Zsolt Rózsahegyi
+    ins: Zs. Rózsahegyi
     organization: I4P Informatics Ltd
     email: zsolt.rozsahegyi@i4p.com
  -
