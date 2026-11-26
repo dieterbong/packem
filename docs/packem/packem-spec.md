@@ -686,12 +686,15 @@ imported key. Furthermore:
   Values that are reported but less restrictive SHOULD be carried over. A
   Target HSM MAY apply stricter values by local policy;
 * if Evidence(Key) reports an `expiry` claim, the Target HSM MUST carry it
-  over to the imported key and MUST NOT allow a later one. When the attribute
-  that records it has a coarser granularity, such as `CKA_END_DATE` (a date)
-  {{PKCS11}}, the value MUST be rounded down, so that the key is not usable
-  after the reported expiry. A Target HSM SHOULD NOT ingest a key with an
-  expiry that has already passed. As noted in {{I-D.ietf-rats-pkix-key-attestation}},
-  enforcing an expiry depends on the reliability of the HSM's clock.
+  over to the imported key and MUST NOT record a later one. When the
+  attribute that records it has a coarser granularity, such as `CKA_END_DATE`
+  (a date) {{PKCS11}}, the value MUST be rounded down, so that the recorded
+  expiry is not later than the reported one. This specification requires only
+  that the expiry be carried over. Whether and how the Target HSM enforces it,
+  including whether it refuses to ingest a key whose expiry has already
+  passed, is left to the HSM ({{vendor-aspects}}). Enforcing an expiry
+  depends on the HSM's clock, which can drift
+  ({{Section 9.6 of I-D.ietf-rats-pkix-key-attestation}}).
 
 Editor's note: how a key that can be migrated, but only under strict
 conditions, should be described in Evidence(Key) is an open issue. The
@@ -862,6 +865,8 @@ The following aspects of these functions are left to the HSM vendor:
 * whether GeneratePACKeM verifies Evidence(KEK) ({{verify-kek}}), whether
   IngestPACKeM repeats the checks of {{inspection}}, and how the trust anchors
   used for these verifications are configured;
+* the enforcement of the expiry carried over to an imported key
+  ({{derivation}});
 * the management of the KEK, for example its single use, retirement or
   destruction ({{kek-lifetime}}), and the detection of repeated ingestion of
   the same message or key ({{freshness}}).
@@ -1010,6 +1015,18 @@ Target HSM detecting repeated ingestion of the same message or key, for
 example by comparing the public key of a new import with that of existing
 keys. None of these measures is visible in, or enforced by, the PACKeM message
 itself.
+
+## Timestamps in Evidence {#timestamps}
+
+The transaction element of Evidence(KEK) and of Evidence(Key) can carry a
+`timestamp` claim: the time at which the Evidence was generated, according to
+the internal clock of the HSM that produced it. Such a timestamp cannot
+guarantee the time of generation. Clocks have a natural tendency to drift, and
+an HSM is not always able to correct its clock, as discussed in
+{{Section 9.6 of I-D.ietf-rats-pkix-key-attestation}}. As that document
+recommends, a verifier should not rely on the timestamp to establish the
+freshness of Evidence. Nonces serve that purpose in PACKeM
+({{evidence-nonce}}).
 
 ## Visibility of Evidence {#visibility}
 
