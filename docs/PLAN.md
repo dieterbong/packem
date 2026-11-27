@@ -28,11 +28,11 @@ A PACKeM message:
 - is encoded with the Cryptographic Message Syntax (CMS, RFC 5652) as an
   AuthEnvelopedData (RFC 5083);
 - transfers a **sensitive key** (in this version, a private key), using the PKCS #8 content type from RFC 9939;
-- is encrypted for a **KEK of the target HSM**. That KEK is itself attested by
+- is encrypted for a **KEK of the target CM**. That KEK is itself attested by
   Evidence(KEK);
 - carries an **attestation** of the Migrating Key, Evidence(Key) per
   draft-ietf-rats-pkix-key-attestation, as an authenticated attribute. The
-  target HSM derives the new key's attributes from it.
+  target CM derives the new key's attributes from it.
 
 **Requirement: the attestation MUST remain visible.** It must be readable from
 the message without decrypting the key. (User requirement, 2026-11-06,
@@ -294,7 +294,7 @@ Claims the draft makes mandatory, so they are added as well:
 |---|---|---|
 | key | `identifier` | Draft §5.2: a key element MUST report `identifier`. |
 | transaction | `ak-spki` | Draft §6.2: the Attesting Environment MUST add one per signing AK. |
-| transaction | `nonce` | **OPTIONAL** (2026-11-07). Since 2026-11-24 the diagram has Nonce_Key (Importing Operator → Source HSM); included only when supplied. Evidence(KEK) likewise carries Nonce_KEK (Exporting Operator → Target HSM). |
+| transaction | `nonce` | **OPTIONAL** (2026-11-07). Since 2026-11-24 the diagram has Nonce_Key (Importing Operator → Source CM); included only when supplied. Evidence(KEK) likewise carries Nonce_KEK (Exporting Operator → Target CM). |
 
 Optional: transaction `timestamp`.
 
@@ -302,30 +302,30 @@ Optional: transaction `timestamp`.
 
 Roles:
 
-- **ExportingOperator**: operates the SourceHSM.
-- **SourceHSM**: holds the key to migrate and is the Attester for Evidence(Key).
-- **TargetHSM**: receives the key, and is the Attester for Evidence(KEK).
-- **ImportingOperator**: operates the TargetHSM.
+- **ExportingOperator**: operates the SourceCM.
+- **SourceCM**: holds the key to migrate and is the Attester for Evidence(Key).
+- **TargetCM**: receives the key, and is the Attester for Evidence(KEK).
+- **ImportingOperator**: operates the TargetCM.
 
 Flow (nonces added 2026-11-24; they are optional):
 
 1. ExportingOperator → ImportingOperator: Nonce_KEK.
-2. ImportingOperator → TargetHSM: create a KEK for "import". The TargetHSM
+2. ImportingOperator → TargetCM: create a KEK for "import". The TargetCM
    returns `UUID_KEK`.
-3. ImportingOperator → TargetHSM: request Evidence(UUID_KEK, Nonce_KEK). The
-   TargetHSM returns **Evidence(KEK)**.
+3. ImportingOperator → TargetCM: request Evidence(UUID_KEK, Nonce_KEK). The
+   TargetCM returns **Evidence(KEK)**.
 4. ImportingOperator → ExportingOperator: Evidence(KEK), Nonce_Key.
 5. ExportingOperator verifies Evidence(KEK).
-6. ExportingOperator → SourceHSM:
-   `GeneratePACKeM(UUID_KeyS, Evidence(KEK), Nonce_Key)`. The SourceHSM then:
+6. ExportingOperator → SourceCM:
+   `GeneratePACKeM(UUID_KeyS, Evidence(KEK), Nonce_Key)`. The SourceCM then:
    - generates Evidence(Key), with Nonce_Key;
    - formats the key as PKCS #8;
    - encrypts the key for the KEK, with Evidence(Key) attached;
    - returns **PACKeM(Key, Evidence(Key))**.
 7. ExportingOperator → ImportingOperator: the PACKeM message. *The
    ImportingOperator can inspect Evidence(Key) without decrypting.*
-8. ImportingOperator → TargetHSM: `IngestPACKeM(UUID_KEK, PACKeM)`. The
-   TargetHSM then:
+8. ImportingOperator → TargetCM: `IngestPACKeM(UUID_KEK, PACKeM)`. The
+   TargetCM then:
    - decrypts with the KEK;
    - **derives the key attributes from Evidence(Key)**;
    - creates the key;
@@ -334,28 +334,28 @@ Flow (nonces added 2026-11-24; they are optional):
 Consequences for the design:
 
 - **The recipient key is attested by Evidence(KEK), not a certificate.** The
-  SourceHSM takes the KEK's SPKI from the key element of Evidence(KEK). The
+  SourceCM takes the KEK's SPKI from the key element of Evidence(KEK). The
   KEMRecipientInfo `rid` is the `subjectKeyIdentifier` derived from that SPKI
   (RFC 5280 §4.2.1.2 method 1, the same convention as the draft's keyId
-  examples). The TargetHSM also learns `UUID_KEK` out of band in `IngestPACKeM`.
+  examples). The TargetCM also learns `UUID_KEK` out of band in `IngestPACKeM`.
 - **Evidence(KEK) contents** (spec section "Evidence Exchanged by the Parties"):
   - one key element (`identifier` = UUID_KEK, `spki` of the KEM key, `purpose`
     exactly `decapsulate` for a KEM, `unwrap` otherwise);
   - `device-bound=true` and `sensitive=true` SHOULD be reported;
     `extractable`, if present, MUST be false;
   - a platform element SHOULD be present;
-  - signed by the TargetHSM's AK.
+  - signed by the TargetCM's AK.
 - **Nonces are optional** (2026-11-24 diagram). Nonce_KEK comes from the
   ExportingOperator (the verifier of Evidence(KEK)) and Nonce_Key from the
   ImportingOperator (the verifier of Evidence(Key)). Spec section
   "Use of Nonces in Exchanged Evidence" (#evidence-nonce).
-- **Key identifiers are per-HSM** (2026-11-07; renamed 2026-11-10). Each HSM
+- **Key identifiers are per-CM** (2026-11-07; renamed 2026-11-10). Each CM
   assigns its own unique identifier. UUID_KeyS (source) appears in
-  Evidence(Key) as `identifier`; the TargetHSM assigns a new UUID_KeyT at
+  Evidence(Key) as `identifier`; the TargetCM assigns a new UUID_KeyT at
   ingestion. Several ingestions produce several copies with different
   UUID_KeyT values. The KEK identifier is UUID_KEK.
 - **The verifier is generic.** It reports all claims and the attributes the
-  TargetHSM would derive (for example `purpose: sign` → `CKA_SIGN=true`).
+  TargetCM would derive (for example `purpose: sign` → `CKA_SIGN=true`).
   Nonce, FIPS, purpose and algorithm restrictions are policy options, not
   format rules.
 
@@ -390,7 +390,7 @@ Consequences for the design:
 10. ~~Freshness / replay~~: **decided (2026-11-07).** Whether to use a nonce,
     and how to distribute it between the Exporting and Importing Operators, is
     a **policy decision between the two parties**. The nonce is OPTIONAL in
-    Evidence(Key) (Nonce_Key) and in Evidence(KEK) (Nonce_KEK, 2026-11-24). If one is agreed, the SourceHSM MUST include it unchanged,
+    Evidence(Key) (Nonce_Key) and in Evidence(KEK) (Nonce_KEK, 2026-11-24). If one is agreed, the SourceCM MUST include it unchanged,
     and a verifier expecting it MUST check it. The Security Considerations state
     that **nothing prevents an Importing Operator from reusing a KEK for
     multiple transactions**, and list the consequences.
@@ -429,8 +429,8 @@ src/packem/
   kem.py        KEM registry (ML-KEM-768/1024), HKDF, AES-KW, AES-GCM
   artifact.py   AuthEnvelopedData build/inspect/open; check_packem_framing = spec format rules;
                 AlgorithmProfile, MINIMAL_PACKEM_PROFILE, ALGORITHM_PROFILES = spec "Algorithm Profiles"
-  profile.py    diagram roles: build_kek_evidence (TargetHSM), verify_kek_evidence (Exporter),
-                generate (SourceHSM), examine/verify -> Report (Importer / TargetHSM)
+  profile.py    diagram roles: build_kek_evidence (TargetCM), verify_kek_evidence (Exporter),
+                generate (SourceCM), examine/verify -> Report (Importer / TargetCM)
   examples.py   seeded example set (stable keys) + check_spec() for the spec's {::include} lines
   cli.py        examples | kek-evidence | verify-kek | generate | verify | dump | nonce
 tests/          72 tests: draft + RFC 9936 vectors, Evidence rules, binding attacks, format
@@ -446,11 +446,23 @@ not change; `--spec` checks that every included file exists):
 
 Verifier semantics:
 - `examine()` never raises. It returns a `Report` with every check, the error
-  (if any), the full content and the attributes the TargetHSM would derive.
+  (if any), the full content and the attributes the TargetCM would derive.
 - `verify()` raises on an invalid message.
 - Format rules (spec MUSTs) are always enforced.
 - `Policy` (nonce, FIPS, purposes, ML-DSA-87-only) is applied only when given.
 - Without the KEK, the verdict is "valid as far as checkable without the KEK".
+
+### 7.1 Writing rules for the spec
+
+- **No "whose" for non-human entities** (user, 2026-11-27). Do not use "whose"
+  when it refers to a key, a module, a message, an algorithm or any other
+  non-human entity: rephrase with "with", "that has", "of which" or a new
+  sentence (for example "a key with an expiry that has passed", not "a key
+  whose expiry has passed"). "Whose" is acceptable only for people; the
+  operators (Exporting Operator, Importing Operator) can be assumed to be
+  humans. Applies to the spec and to user-visible text of the reference
+  implementation (CLI help, report text). Older decision-log entries quote
+  earlier wording and are left as history.
 
 ## 8. Environment notes
 
@@ -552,6 +564,9 @@ Verifier semantics:
 | 2026-11-27 | **PACKeM OIDs moved to the PKI Consortium CM WG arc** (user): `oids.FICTITIOUS_ROOT` (`1.3.6.1.4.1.32473`, RFC 5612) replaced by `oids.PKIC_CMWG_ROOT` = `1.3.6.1.4.1.64279.2.1` (PKI Consortium PEN 64279, CM WG arc); `id-packem` = `1.3.6.1.4.1.64279.2.1.1`, sub-arcs unchanged (§3.1). ASN.1 arc names (user): `pkic(64279) workgroups(2) cryptomodule(1)`. Spec: IANA Considerations (no IANA actions; arc described; the editor's note now only covers the Evidence draft's placeholder OIDs), ASN.1 module identifiers, RFC 5612 reference removed. Code: oids.py docstring/comments; `test_packem_oids_are_under_pkic_cmwg_arc`. CLAUDE.md updated. Examples regenerated (the PACKeM message carries `id-aa-packem-evidence`). |
 | 2026-11-27 | **IANA Considerations section removed from the spec** (user). Its content (no IANA actions; the PKI Consortium CM WG arc; the editor's note that the Evidence draft's OIDs, arc 1.3.6.1.5.5.999 and `id-kp` 999, are placeholders) is no longer in the spec; the arc is still visible in the ASN.1 module. |
 | 2026-11-27 | **"Private key" becomes "sensitive key" as a concept, terminology only** (user chose terminology only over adding symmetric keys). Spec: new Terminology entry "Sensitive Key" (a key whose value must remain confidential; in this specification, the private key of an asymmetric key pair, as a `OneAsymmetricKey`); Migrating Key is "the sensitive key transferred by a PACKeM message"; Abstract, Introduction, Algorithm Profiles and the authentication-tag consideration use "sensitive key". Kept where "private key" is technical: the KEK private key, the private key format inside `OneAsymmetricKey`, the `spki` claim being the public key of the private key, the examples appendix (test keys, KEK Private Key, the ML-DSA-44 private key). Format and verifier checks unchanged. Code: binding error message and `generate --key` / `verify --out-key` help. Supporting symmetric keys (e.g. RFC 6031, a binding other than `spki`) would be a format change, not done. |
+| 2026-11-27 | **`.venv` recreated** (user): it had been copied from the old `jp_work/packem` location, so its scripts (`packem`, `pip`, `pytest`), activate files and the editable install of `packem` pointed there. Rebuilt with `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"` (cryptography 50.0.2, asn1crypto 1.5.1, pytest 9.2.0, same versions); `packem` now imports from this project's `src/`. 77 tests pass. |
+| 2026-11-27 | **Scope widened from HSMs to cryptographic modules (CMs)** (user chose both recommendations). (A) A CM is any cryptographic module (FIPS 140-3 / ISO/IEC 19790: hardware, software or firmware) that can produce Evidence per draft-ietf-rats-pkix-key-attestation and, as a Target CM, hold a KEK whose private key never leaves it; the draft's term HSM corresponds to CM. (B) Roles are "Source CM" / "Target CM". Spec: Terminology entry "Cryptographic Module (CM)" (FIPS140-3 and ISO19790 informative references added), Abstract, Introduction (HSMs, smart cards, cloud key management services), keyword "cryptographic module", figure headers, every generic "HSM" → "CM", "HSM Functions" → "CM Functions" (#cm-functions). New Security Considerations "Assurance of Cryptographic Modules" (#cm-assurance): assurance depends on the CM type, `device-bound` on a software module binds to a software instance, the Exporting Operator's policy should consider the Target CM type; Algorithm Choices: confidentiality is no stronger than the Target CM's protection of the KEK. Code/docs: SourceHSM/TargetHSM → SourceCM/TargetCM in report text, CLI help, docstrings, tests, PlantUML (PNG regenerated), examples README, threats.txt (back to CM: reverses the 2026-11-13 "HSM replaces CM" terminology decision), CLAUDE.md; example report renamed `packem-report-target-cm.txt`. The example devices stay HSMs ("Example Source HSM …"). Examples regenerated, 77 tests pass, spec renders with kdrfc (no undefined references). |
+| 2026-11-27 | **Writing rule: no "whose" for non-human entities** (user; PLAN §7.1). Rephrased the four occurrences in the spec (Cryptographic Module and Sensitive Key definitions, expiry in Derivation of Key Attributes, Assurance of Cryptographic Modules) and the `verify --allow-expired` help. |
 | 2026-11-07 | **The spec is not IETF work** (user): it is a contribution of the PKI Consortium Crypto Module WG (CM WG); the IETF tools are only used to render it. Front matter: `ipr: none` (removes the IETF Status of This Memo and IETF Trust copyright boilerplate; verified with xml2rfc 3.35.0), `workgroup: PKI Consortium CM WG`, and a `note_Copyright_Notice`: copyright held by the document authors. `category: std` (Standards Track) is kept: confirmed as the correct category by the user. |
 | 2026-11-06 | **New PACKeM OIDs** are created for this effort. For the PoC they are allocated from a fictitious arc, `1.3.6.1.4.1.32473.1` (RFC 5612 documentation PEN). See §3.1. |
 

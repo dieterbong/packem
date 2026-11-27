@@ -1,13 +1,13 @@
 Threats
 
 (1.) External Threats:
-(1.1) A rogue participant modifies the PACKeM message to influence the key ingested by the Target HSM. (Integrity)
-(1.2) A rogue participant replaces the PACKeM message with a legitimate one from a different source. This is done to influence the key ingested by the Target HSM. (Proof of Origin, Clear Identification)
+(1.1) A rogue participant modifies the PACKeM message to influence the key ingested by the Target CM. (Integrity)
+(1.2) A rogue participant replaces the PACKeM message with a legitimate one from a different source. This is done to influence the key ingested by the Target CM. (Proof of Origin, Clear Identification)
 (1.3) A rogue participant examines a PACKeM message and recovers the value of the Migrating Key without a proper ingestion. (Confidentiality, Quantum Resistance)
 (1.4) A rogue participant examines PACKeM messages and gains enough information to target its effort. (Confidentiality)
 (2.) Operational Threats:
-(2.1) An Importing Operator ingests a PACKeM message on the wrong Target HSM. This is a faulty HSM that enables the exploitation of the Migrating Key. This action could be malicious or unintentional. (Quorum)
+(2.1) An Importing Operator ingests a PACKeM message on the wrong Target CM. This is a faulty CM that enables the exploitation of the Migrating Key. This action could be malicious or unintentional. (Quorum)
 (2.2) A PACKeM message produced using a KEK that is not commensurate with the security level of the Migrating Key. As a result, it is easier to break the encryption on the wrapped Migrating Key to obtain its value than to break any encryption it was used to create. (Security Level)
 (3.) Compatibility Threats:
-(3.1) A Migrating Key ingested from a PACKeM message performs differently in the Target HSM than in the Source HSM. This is due to the value of the key being interpreted differently between the Source HSM and the Target HSM. (Key Format)
-(3.2) A Migrating Key ingested from a PACKeM message can be used on the Target HSM for purposes that were not intended when created on the Source HSM. (Semantics)
+(3.1) A Migrating Key ingested from a PACKeM message performs differently in the Target CM than in the Source CM. This is due to the value of the key being interpreted differently between the Source CM and the Target CM. (Key Format)
+(3.2) A Migrating Key ingested from a PACKeM message can be used on the Target CM for purposes that were not intended when created on the Source CM. (Semantics)

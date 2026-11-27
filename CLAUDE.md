@@ -3,7 +3,7 @@
 Platform-Agnostic Cryptographic Key Migration. **The primary goal is the format specification,
 `docs/packem/packem-spec.md`.** A PACKeM message is an AuthEnvelopedData (RFC 5083) carrying a
 sensitive key, in this version a private key (RFC 9939 `id-ct-privateKeyInfo`), encrypted to an attested ML-KEM KEK of the target
-HSM. Evidence(Key) (draft-ietf-rats-pkix-key-attestation) is a visible, AEAD-bound `authAttrs`
+cryptographic module (CM; for example an HSM). Evidence(Key) (draft-ietf-rats-pkix-key-attestation) is a visible, AEAD-bound `authAttrs`
 attribute. The usage context is the user's diagram, `docs/packem/packem_overview.txt`.
 
 The Python code is the reference implementation. It generates the spec's sample data and

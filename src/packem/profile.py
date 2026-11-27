@@ -1,10 +1,10 @@
 """PACKeM roles and processing: the message flow of docs/packem/packem_overview.txt.
 
-TargetHSM          build_kek_evidence()    -> Evidence(KEK)
+TargetCM          build_kek_evidence()    -> Evidence(KEK)
 ExportingOperator  verify_kek_evidence()   -> KekInfo (KEK SPKI, identifier)
-SourceHSM          generate()              -> PACKeM(Key, Evidence(Key))
+SourceCM          generate()              -> PACKeM(Key, Evidence(Key))
 ImportingOperator  examine() without KEK   -> report (Evidence(Key) is visible)
-TargetHSM          examine()/verify() with KEK -> decrypted OneAsymmetricKey + derived attributes
+TargetCM          examine()/verify() with KEK -> decrypted OneAsymmetricKey + derived attributes
 
 Format rules (what makes a PACKeM message valid) are separated from policy
 (what a particular Relying Party additionally requires). The verifier
@@ -85,7 +85,7 @@ def _build(elements: list[Element | None], signers, intermediates) -> bytes:
 
 
 # --------------------------------------------------------------------------
-# TargetHSM: Evidence(KEK)
+# TargetCM: Evidence(KEK)
 # --------------------------------------------------------------------------
 
 
@@ -103,7 +103,7 @@ def build_kek_evidence(
     """Evidence(KEK): one key element describing the import KEK.
 
     The purpose is the single one that fits the KEK algorithm (kek_purpose()); `purposes`
-    overrides it, for tests only. By default the KEK is reported bound to the TargetHSM
+    overrides it, for tests only. By default the KEK is reported bound to the TargetCM
     (device-bound=true), as the spec's Security Considerations recommend.
     """
     kem.kem_for_public_key(kek_public_key)  # must be a supported KEM key
@@ -117,7 +117,7 @@ def build_kek_evidence(
 
 
 # --------------------------------------------------------------------------
-# ExportingOperator / SourceHSM: verify Evidence(KEK)
+# ExportingOperator / SourceCM: verify Evidence(KEK)
 # --------------------------------------------------------------------------
 
 
@@ -129,7 +129,7 @@ class KekInfo:
     kem: kem.KemAlgorithm
     evidence: evidence.VerifiedEvidence
     device_bound: bool | None = None  # the device-bound claim (None when absent)
-    platform: dict = field(default_factory=dict)  # Target HSM platform claims ({} when absent)
+    platform: dict = field(default_factory=dict)  # Target CM platform claims ({} when absent)
 
     @property
     def recipient(self) -> artifact.Recipient:
@@ -158,9 +158,9 @@ def verify_kek_evidence(
     """Verify Evidence(KEK) and extract the KEK. Raises EvidenceError/PolicyError.
 
     require_device_bound: policy of the ExportingOperator. The spec says it SHOULD ensure
-    the KEK is reported bound to the TargetHSM (device-bound=true).
+    the KEK is reported bound to the TargetCM (device-bound=true).
     require_platform: policy; Evidence(KEK) SHOULD have a platform element so the
-    ExportingOperator can check that the TargetHSM is the correct one. Deciding from
+    ExportingOperator can check that the TargetCM is the correct one. Deciding from
     its claims is local policy (out of scope of the spec), left to the caller.
     """
     # PACKeM does not require the identifier claim (UUID_KEK), unlike the draft's §5.2.
@@ -187,16 +187,16 @@ def verify_kek_evidence(
             raise PolicyError("Evidence(KEK) nonce does not match the expected nonce")
     device_bound = key.value(K["device-bound"])
     if require_device_bound and device_bound is not True:
-        raise PolicyError("Evidence(KEK) does not report the KEK as bound to the TargetHSM (device-bound=true)")
+        raise PolicyError("Evidence(KEK) does not report the KEK as bound to the TargetCM (device-bound=true)")
     platform = {P_NAME.get(c.type, c.type): c.value for c in ev.platform.claims} if ev.platform else {}
     if require_platform and not platform:
-        raise PolicyError("Evidence(KEK) has no platform element describing the TargetHSM")
+        raise PolicyError("Evidence(KEK) has no platform element describing the TargetCM")
     return KekInfo(key.values(K["identifier"]), spki, public_key, kem.kem_for_public_key(public_key), ve,
                    device_bound, platform)
 
 
 # --------------------------------------------------------------------------
-# SourceHSM: GeneratePACKeM(UUID_KeyS, Evidence(KEK))
+# SourceCM: GeneratePACKeM(UUID_KeyS, Evidence(KEK))
 # --------------------------------------------------------------------------
 
 
@@ -249,7 +249,7 @@ def generate(
 
 
 # --------------------------------------------------------------------------
-# ImportingOperator / TargetHSM: verify and report
+# ImportingOperator / TargetCM: verify and report
 # --------------------------------------------------------------------------
 
 
@@ -270,10 +270,10 @@ class Policy:
     min_cc_eal_level: int | None = None
     required_platform_claims: tuple[str, ...] = ()
     allowed_purposes: frozenset[str] | None = None
-    # Spec "Derivation of Key Attributes" leaves expiry enforcement to the HSM; rejecting an expired
+    # Spec "Derivation of Key Attributes" leaves expiry enforcement to the CM; rejecting an expired
     # Migrating Key here is a policy of whoever runs the verifier, using the verifier's clock.
     reject_expired: bool = True
-    # Expected source (spec "Inspection", step 5): the key and Source HSM agreed with the
+    # Expected source (spec "Inspection", step 5): the key and Source CM agreed with the
     # Exporting Operator. expected_platform maps platform claim names to expected values.
     expected_key_spki: bytes | None = None
     expected_platform: dict | None = None
@@ -328,18 +328,18 @@ class Report:
         return {P_NAME.get(c.type, c.type): c.value for c in p.claims} if p else {}
 
     def derived_attributes(self) -> dict[str, object]:
-        """Attributes a TargetHSM derives from Evidence(Key) when creating the imported key (informative)."""
+        """Attributes a TargetCM derives from Evidence(Key) when creating the imported key (informative)."""
         el = self.key_element
         if el is None:
             return {}
-        # UUID_KeyT is assigned by the TargetHSM at ingestion; the identifier claim
+        # UUID_KeyT is assigned by the TargetCM at ingestion; the identifier claim
         # (UUID_KeyS) is provenance only and is not carried over.
         attrs: dict[str, object] = {"key type": oids.name_of(keys.spki_algorithm(self.key_spki))}
         purposes = set(self.purposes)
         for cap, cka in CAPABILITY_TO_PKCS11.items():
             attrs[cka] = cap in purposes
         # sensitive / extractable: MUST NOT be less restrictive than reported. These are the
-        # reported values; a TargetHSM may apply stricter ones (sensitive=true, extractable=false).
+        # reported values; a TargetCM may apply stricter ones (sensitive=true, extractable=false).
         for name in ("sensitive", "extractable"):
             v = el.value(K[name])
             if v is not None:
@@ -379,7 +379,7 @@ class Report:
         if self.key_element is not None:
             out += ["", "Migrating key:"]
             out.append(f"  source identifier (UUID_KeyS) : {', '.join(self.key_identifiers) or 'not reported'}")
-            out.append("  target identifier (UUID_KeyT) : assigned by the TargetHSM at ingestion")
+            out.append("  target identifier (UUID_KeyT) : assigned by the TargetCM at ingestion")
             out.append(f"  algorithm  : {oids.name_of(keys.spki_algorithm(self.key_spki))}")
             out.append(f"  purposes   : {', '.join(self.purposes)}")
             nonce = self.parsed_evidence.transaction.value(evidence.CLAIM_NONCE) if self.parsed_evidence.transaction else None
@@ -517,7 +517,7 @@ def _apply_policy(r: Report, policy: Policy, at: dt.datetime) -> None:
         applied.append("expected key")
     for name, value in (policy.expected_platform or {}).items():
         if platform.get(name) != value:
-            raise PolicyError(f"Evidence(Key) does not come from the expected Source HSM: "
+            raise PolicyError(f"Evidence(Key) does not come from the expected Source CM: "
                               f"{name} is {platform.get(name)!r}, expected {value!r}")
     if policy.expected_platform:
         applied.append("expected source (" + ", ".join(policy.expected_platform) + ")")

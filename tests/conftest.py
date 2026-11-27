@@ -19,11 +19,11 @@ def vector(name: str) -> bytes:
 
 @dataclass
 class Material:
-    # source side (vendor of the SourceHSM)
+    # source side (vendor of the SourceCM)
     vendor_root: pki.Issued
     vendor_int: pki.Issued
     ak: pki.Issued
-    # target side (vendor of the TargetHSM)
+    # target side (vendor of the TargetCM)
     target_root: pki.Issued
     target_int: pki.Issued
     target_ak: pki.Issued

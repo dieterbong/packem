@@ -9,7 +9,7 @@ def test_examples_set_reproduces(tmp_path, capsys):
     d = tmp_path / "ex"
     assert main(["examples", str(d)]) == 0
     names = {p.name for p in d.iterdir()}
-    assert {"packem.pem", "kek-evidence.pem", "kek.key", "packem-report-target-hsm.txt", "README.md"} <= names
+    assert {"packem.pem", "kek-evidence.pem", "kek.key", "packem-report-target-cm.txt", "README.md"} <= names
     capsys.readouterr()
 
     assert main(["verify-kek", str(d / "kek-evidence.pem"), "--trust-anchor", str(d / "target-root-ca.crt"),
@@ -32,12 +32,12 @@ def test_examples_set_reproduces(tmp_path, capsys):
 def test_manual_flow(tmp_path, capsys):
     d = tmp_path / "ex"
     main(["examples", str(d)])
-    # TargetHSM: new KEK + Evidence(KEK)
+    # TargetCM: new KEK + Evidence(KEK)
     assert main(["kek-evidence", "--kek-id", "kek-2", "--out-kek-key", str(tmp_path / "kek2.key"),
                  "--ak-key", str(d / "target-ak.key"), "--ak-cert", str(d / "target-ak.crt"),
                  "--chain", str(d / "target-device-ca.crt"), "--platform", str(d / "target-platform.json"),
                  "--out", str(tmp_path / "kek2-evidence.pem")]) == 0
-    # SourceHSM: generate, verifying Evidence(KEK) itself
+    # SourceCM: generate, verifying Evidence(KEK) itself
     msg = tmp_path / "m.pem"
     assert main(["generate", "--key", str(d / "migrating-key.key"), "--key-id", "k-1",
                  "--recipient-evidence", str(tmp_path / "kek2-evidence.pem"),
@@ -46,7 +46,7 @@ def test_manual_flow(tmp_path, capsys):
                  "--chain", str(d / "source-device-ca.crt"), "--platform", str(d / "source-platform.json"),
                  "--nonce", "00112233", "--out", str(msg)]) == 0
     capsys.readouterr()
-    # TargetHSM: verify with policy
+    # TargetCM: verify with policy
     assert main(["verify", str(msg), "--trust-anchor", str(d / "source-root-ca.crt"),
                  "--kek-key", str(tmp_path / "kek2.key"), "--nonce", "00112233", "--min-fips-level", "3",
                  "--min-cc-eal", "4", "--cc-scheme", "CCRA:2022", "--require-cc-boot",

@@ -7,27 +7,27 @@ Syntax for message sequence diagram can be found at: https://plantuml.com/sequen
 @startuml
 
 actor ExportingOperator
-participant SourceHSM
-participant TargetHSM
+participant SourceCM
+participant TargetCM
 actor ImportingOperator
 
 ExportingOperator->ImportingOperator: Nonce_KEK
 
-ImportingOperator->TargetHSM: Create KEK for "import"
-TargetHSM-->ImportingOperator: UUID_KEK
+ImportingOperator->TargetCM: Create KEK for "import"
+TargetCM-->ImportingOperator: UUID_KEK
 
-ImportingOperator->TargetHSM: Request Evidence (UUID_KEK, Nonce_KEK)
-TargetHSM-->ImportingOperator: Evidence(KEK)
+ImportingOperator->TargetCM: Request Evidence (UUID_KEK, Nonce_KEK)
+TargetCM-->ImportingOperator: Evidence(KEK)
 
 ImportingOperator->ExportingOperator: Evidence(KEK), Nonce_Key
 
 ExportingOperator->ExportingOperator: Verify Evidence(KEK)
 
-ExportingOperator->SourceHSM: GeneratePACKeM(UUID_KeyS, Evidence(KEK), Nonce_Key)
-SourceHSM->SourceHSM: Generate Evidence on migrating key (UUID_KeyS, Nonce_Key)
-SourceHSM->SourceHSM: Format value of migrating key using PKCS#8
-SourceHSM->SourceHSM: Encrypt Evidence+Key to PACKeM(Key,Evidence(Key))
-SourceHSM-->ExportingOperator: PACKeM(Key,Evidence(Key))
+ExportingOperator->SourceCM: GeneratePACKeM(UUID_KeyS, Evidence(KEK), Nonce_Key)
+SourceCM->SourceCM: Generate Evidence on migrating key (UUID_KeyS, Nonce_Key)
+SourceCM->SourceCM: Format value of migrating key using PKCS#8
+SourceCM->SourceCM: Encrypt Evidence+Key to PACKeM(Key,Evidence(Key))
+SourceCM-->ExportingOperator: PACKeM(Key,Evidence(Key))
 
 ExportingOperator->ImportingOperator: PACKeM(Key,Evidence(Key))
 
@@ -38,10 +38,10 @@ note right
    Evidence(Key) from the PACKeM(...).
 end note
 
-ImportingOperator->TargetHSM: IngestPACKeM(UUID_KEK, PACKeM(Key,Evidence(Key)))
-TargetHSM->TargetHSM: Decrypt key value using KEK
-TargetHSM->TargetHSM: Derive attributes from Evidence
-TargetHSM->TargetHSM: Create new key: value + attributes
-TargetHSM-->ImportingOperator: UUID_KeyT
+ImportingOperator->TargetCM: IngestPACKeM(UUID_KEK, PACKeM(Key,Evidence(Key)))
+TargetCM->TargetCM: Decrypt key value using KEK
+TargetCM->TargetCM: Derive attributes from Evidence
+TargetCM->TargetCM: Create new key: value + attributes
+TargetCM-->ImportingOperator: UUID_KeyT
 
 @enduml

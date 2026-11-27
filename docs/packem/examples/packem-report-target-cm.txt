@@ -21,9 +21,9 @@ PACKeM message:
         wrap      : id-aes256-wrap (kekLength 32)
   AuthEncryptedContentInfo:
     contentType       : id-ct-privateKeyInfo
-    algorithm         : id-aes256-GCM (nonce 53e6c3346e35ee0a53bcdce5, ICV 16)
+    algorithm         : id-aes256-GCM (nonce 213a8a03d17ae149ba3467da, ICV 16)
     encryptedContent  : 54 bytes
-  mac                 : 411b3624ad46d6f2efeb6f67229d35aa
+  mac                 : 42ec5ee6750abb6ee67217654d3dfab3
   authAttrs (2):
     id-contentType: id-ct-privateKeyInfo
     id-aa-packem-evidence:
@@ -32,7 +32,7 @@ PACKeM message:
           version: 1
           ReportedElement[0]: id-evidence-element-transaction
             Claim[0]: id-evidence-claim-transaction-timestamp
-                    -> [GeneralizedTime] 20261127153910Z
+                    -> [GeneralizedTime] 20261127185106Z
             Claim[1]: id-evidence-claim-transaction-ak-spki
                     -> [SubjectPublicKeyInfo] id-ml-dsa-87 30820a32300b060960864801650304031303820a2100b440...
           ReportedElement[1]: id-evidence-element-platform
@@ -66,11 +66,11 @@ PACKeM message:
             Claim[3]: id-evidence-claim-key-sensitive
                     -> [BOOLEAN] True
             Claim[4]: id-evidence-claim-key-expiry
-                    -> [GeneralizedTime] 20291126153910Z
+                    -> [GeneralizedTime] 20291126185106Z
         Signatures (1):
           SignatureBlock[0]:
             algorithm      : id-ml-dsa-87
-            signatureValue : 8a43a78c6fc50d63329fca1b... (4627 bytes)
+            signatureValue : 40ba302165801a77de569c0b... (4627 bytes)
             AK Certificate : CN=Source HSM SRC-0001 Attestation Key,O=Example Source HSM Vendor
         Intermediate Certificates: (1)
           CN=Example Source Vendor Device CA,O=Example Source HSM Vendor
@@ -82,7 +82,7 @@ Attestation:
 
 Migrating key:
   source identifier (UUID_KeyS) : 3f0c2a8e-5b1d-4c7e-9a10-6d2f8b4e7c11
-  target identifier (UUID_KeyT) : assigned by the TargetHSM at ingestion
+  target identifier (UUID_KeyT) : assigned by the TargetCM at ingestion
   algorithm  : id-ml-dsa-44
   purposes   : sign
   nonce      : (none: freshness not established by the message)
@@ -101,7 +101,7 @@ Attributes derived for import (informative):
   key type              : id-ml-dsa-44
   CKA_SIGN              : True
   CKA_SENSITIVE         : True
-  expiry (enforced)     : 2029-11-26T15:39:10+00:00
+  expiry (enforced)     : 2029-11-26T18:51:06+00:00
   CKA_END_DATE          : 2029-11-25
   CKA_LOCAL             : False
   CKA_NEVER_EXTRACTABLE : False

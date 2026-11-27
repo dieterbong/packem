@@ -404,7 +404,7 @@ def test_expected_source_policy(material):
     other = keys.spki_der(mldsa.MLDSA44PrivateKey.generate().public_key())
     with pytest.raises(PolicyError, match="expected Migrating Key"):
         _verify(material, der, expected_key_spki=other)
-    with pytest.raises(PolicyError, match="expected Source HSM"):
+    with pytest.raises(PolicyError, match="expected Source CM"):
         _verify(material, der, expected_platform={"hwserial": "SN-9999"})
 
 

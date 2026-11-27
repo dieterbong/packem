@@ -3,10 +3,10 @@
 Commands follow docs/packem/packem_overview.txt:
 
   examples DIR        generate the complete sample data set used by the specification
-  kek-evidence        (TargetHSM) create an import KEK and Evidence(KEK)
+  kek-evidence        (TargetCM) create an import KEK and Evidence(KEK)
   verify-kek          (ExportingOperator) verify Evidence(KEK)
-  generate            (SourceHSM) GeneratePACKeM(UUID_KeyS, Evidence(KEK))
-  verify              (ImportingOperator / TargetHSM) verify and report a PACKeM message
+  generate            (SourceCM) GeneratePACKeM(UUID_KeyS, Evidence(KEK))
+  verify              (ImportingOperator / TargetCM) verify and report a PACKeM message
   dump                pretty-print a PACKeM message or an Evidence file
   nonce               generate a random nonce (optional freshness mechanism)
 """
@@ -107,9 +107,9 @@ def cmd_kek_evidence(a) -> int:
 
 def _device_bound_text(value) -> str:
     if value is True:
-        return "true (KEK bound to the TargetHSM)"
+        return "true (KEK bound to the TargetCM)"
     state = "false" if value is False else "absent"
-    return f"{state} (WARNING: the KEK, and so the migrating key, could leave the TargetHSM)"
+    return f"{state} (WARNING: the KEK, and so the migrating key, could leave the TargetCM)"
 
 
 def cmd_verify_kek(a) -> int:
@@ -125,7 +125,7 @@ def cmd_verify_kek(a) -> int:
         for name, value in info.platform.items():
             print(f"  platform {name:<13}: {value}")
     else:
-        print("  platform       : absent (WARNING: the TargetHSM cannot be identified)")
+        print("  platform       : absent (WARNING: the TargetCM cannot be identified)")
     print(f"  rid (SKI)      : {keys.key_identifier(info.spki).hex()}")
     for s in info.evidence.signers:
         print(f"  attested by    : {s.certificate.subject.rfc4514_string()} ({oids.name_of(s.algorithm)})")
@@ -144,10 +144,10 @@ def cmd_generate(a) -> int:
                                                require_platform=a.require_platform)
             if not info.platform:
                 print("warning: Evidence(KEK) has no platform element; "
-                      "the TargetHSM cannot be identified", file=sys.stderr)
+                      "the TargetCM cannot be identified", file=sys.stderr)
             if info.device_bound is not True:
                 print("warning: Evidence(KEK) does not report the KEK as device-bound; "
-                      "the migrating key could leave the TargetHSM with the KEK", file=sys.stderr)
+                      "the migrating key could leave the TargetCM with the KEK", file=sys.stderr)
             recipient = info.recipient
         else:
             print("warning: Evidence(KEK) not verified (no --kek-trust-anchor); "
@@ -260,7 +260,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--spec", help="also check that every {::include} of the spec refers to a generated file")
     s.set_defaults(func=cmd_examples)
 
-    s = sub.add_parser("kek-evidence", help="(TargetHSM) create an import KEK and Evidence(KEK)")
+    s = sub.add_parser("kek-evidence", help="(TargetCM) create an import KEK and Evidence(KEK)")
     s.add_argument("--kek-id", required=True, help="KEK identifier (UUID_KEK)")
     g = s.add_mutually_exclusive_group(required=True)
     g.add_argument("--kek-key", help="existing ML-KEM private key")
@@ -282,13 +282,13 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("-v", "--verbose", action="store_true")
     s.set_defaults(func=cmd_verify_kek)
 
-    s = sub.add_parser("generate", help="(SourceHSM) build a PACKeM message")
+    s = sub.add_parser("generate", help="(SourceCM) build a PACKeM message")
     s.add_argument("--key", required=True, help="sensitive key to migrate: a private key (PKCS#8 PEM/DER)")
     s.add_argument("--key-id", required=True, help="key identifier claim (UUID_KeyS)")
     s.add_argument("--purpose", action="append", help="key purpose (repeatable; default: sign)")
     s.add_argument("--key-claims", help="JSON with extra key claims, e.g. {\"sensitive\": true}")
     g = s.add_mutually_exclusive_group(required=True)
-    g.add_argument("--recipient-evidence", help="Evidence(KEK) of the TargetHSM")
+    g.add_argument("--recipient-evidence", help="Evidence(KEK) of the TargetCM")
     g.add_argument("--recipient-pub", help="KEK public key (SPKI) when no Evidence(KEK) is used")
     s.add_argument("--kek-trust-anchor", action="append", help="verify Evidence(KEK) against these roots")
     s.add_argument("--require-device-bound", action="store_true",
@@ -300,7 +300,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--der", action="store_true", help="write DER instead of PEM")
     s.set_defaults(func=cmd_generate)
 
-    s = sub.add_parser("verify", help="(ImportingOperator/TargetHSM) verify and report a PACKeM message")
+    s = sub.add_parser("verify", help="(ImportingOperator/TargetCM) verify and report a PACKeM message")
     s.add_argument("message")
     s.add_argument("--trust-anchor", action="append", required=True, help="source vendor root(s)")
     s.add_argument("--cert", action="append", help="extra certificates (AK cert when sid is keyId/SPKI)")
@@ -319,10 +319,10 @@ def build_parser() -> argparse.ArgumentParser:
                    help="policy: minimum EAL level of cceallevel, 1-7 (implies ccboot=true)")
     s.add_argument("--allow-purpose", action="append", help="policy: allowed key purpose (repeatable)")
     s.add_argument("--allow-expired", action="store_true",
-                   help="policy: accept a Migrating Key whose expiry claim has passed")
+                   help="policy: accept a Migrating Key with an expiry claim that has passed")
     s.add_argument("--expect-key", help="policy: public key (SPKI PEM/DER) of the expected Migrating Key")
     s.add_argument("--expect-platform", action="append", metavar="NAME=VALUE",
-                   help="policy: expected Source HSM platform claim, e.g. hwserial=SRC-0001 (repeatable)")
+                   help="policy: expected Source CM platform claim, e.g. hwserial=SRC-0001 (repeatable)")
     s.add_argument("--mldsa87-only", action="store_true", help="policy: accept only ML-DSA-87 Evidence signatures")
     s.add_argument("--at", help="validation time (ISO 8601), default now")
     s.add_argument("--out-key", help="write the decrypted sensitive key (PKCS#8 PEM) here")

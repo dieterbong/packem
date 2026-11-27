@@ -46,7 +46,7 @@ GCM_ICV_LENGTH = 16
 
 @dataclass
 class Recipient:
-    """Destination HSM's KEM public key and how to identify it in the RecipientInfo."""
+    """Target CM's KEM public key and how to identify it in the RecipientInfo."""
 
     public_key: object
     rid: cms.RecipientIdentifier
@@ -360,7 +360,7 @@ def check_packem_framing(view: ArtifactView) -> AlgorithmProfile:
 # --------------------------------------------------------------------------
 
 
-#: (kem OID, KEM ciphertext) -> shared secret. Lets decapsulation happen elsewhere (e.g. inside an HSM).
+#: (kem OID, KEM ciphertext) -> shared secret. Lets decapsulation happen elsewhere (e.g. inside the Target CM).
 Decapsulator = Callable[[str, bytes], bytes]
 
 

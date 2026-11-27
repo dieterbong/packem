@@ -3,7 +3,7 @@ Evidence:
     version: 1
     ReportedElement[0]: id-evidence-element-transaction
       Claim[0]: id-evidence-claim-transaction-timestamp
-              -> [GeneralizedTime] 20261127153910Z
+              -> [GeneralizedTime] 20261127185106Z
       Claim[1]: id-evidence-claim-transaction-ak-spki
               -> [SubjectPublicKeyInfo] id-ml-dsa-87 30820a32300b060960864801650304031303820a2100c70b...
     ReportedElement[1]: id-evidence-element-platform
@@ -41,7 +41,7 @@ Evidence:
   Signatures (1):
     SignatureBlock[0]:
       algorithm      : id-ml-dsa-87
-      signatureValue : 32221aa5963709fdc747ca86... (4627 bytes)
+      signatureValue : a40099187e9547a8978722e4... (4627 bytes)
       AK Certificate : CN=Target HSM TGT-0002 Attestation Key,O=Example Target HSM Vendor
   Intermediate Certificates: (1)
     CN=Example Target Vendor Device CA,O=Example Target HSM Vendor
