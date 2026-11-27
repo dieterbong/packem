@@ -433,7 +433,7 @@ src/packem/
                 generate (SourceCM), examine/verify -> Report (Importer / TargetCM)
   examples.py   seeded example set (stable keys) + check_spec() for the spec's {::include} lines
   cli.py        examples | kek-evidence | verify-kek | generate | verify | dump | nonce
-tests/          72 tests: draft + RFC 9936 vectors, Evidence rules, binding attacks, format
+tests/          80 tests: draft + RFC 9936 vectors, Evidence rules, binding attacks, format
                 and Evidence requirements, policy, CLI flows, spec includes
 ```
 
@@ -581,6 +581,9 @@ Verifier semantics:
 | 2026-11-27 | **Writing rule extended: plain aasvg lines need at least three dashes** (user; PLAN §7.1): `--` renders incorrectly in PDF. Figure 1's step 3 return arrow is now `--- Evidence(KEK) -->`; the Target CM–Importing Operator column was widened from 20 to 21 characters (figure 65 wide), and `UUID_KEK` / `UUID_KeyT` arrows lengthened to match. All dash runs checked by script. |
 | 2026-11-27 | **The user commits manually** (PLAN §8): never commit or offer to commit; check `git status` instead of asking. |
 | 2026-11-27 | **Unused-reference warnings cleared.** RFC 7942: no longer cited since commit 2044dc7 replaced "to be removed before publication, following {{RFC7942}}" with an editor's note; reference entry removed. RFC 5912: was cited only in an ASN.1 comment; the ASN.1 Module appendix now opens with a sentence citing it (ATTRIBUTE class) and the Evidence draft (Evidence type), and notes that the draft's module identifier is a placeholder until IANA assigns it (restores part of the note removed with the IANA section). |
+| 2026-11-27 | **Spec ↔ verifier audit** (35 BCP 14 paragraphs checked against `artifact.check_packem_framing`, `profile.examine`, `profile.verify_kek_evidence`, `evidence.verify_evidence`). Gaps fixed: (1) Evidence(KEK) `sensitive`, if present, MUST be true: now rejected when false; (2) Evidence(KEK) `identifier`, if present, MUST be UUID_KEK: `verify_kek_evidence(expected_identifier=)`, CLI `verify-kek --kek-id`, `generate --kek-id`; (3) Evidence(Key) `identifier`, if present, MUST be UUID_KeyS: `Policy.expected_key_identifier`, CLI `verify --expect-key-id` (both identifiers are checkable only against a known value); (4) Ingestion step 1, `rid` designates the KEK: `examine` rejects a mismatched rid before decrypting (with a KEK private key; not with a decapsulate callback). Also `generate --kek-nonce` (Source CM checks Nonce_KEK). Drift fixed: derived attribute `expiry (enforced)` → `expiry (carried over)` (example reports edited by hand). Not changed, pending the user: `Policy.reject_expired` defaults to true although the spec now leaves expiry enforcement to the CM and policy is otherwise opt-in; `CKA_NEVER_EXTRACTABLE=false` is still derived although the spec no longer lists it; `ukm` SHOULD be absent is not reported. 80 tests pass. |
+| 2026-11-27 | **Audit follow-ups** (user). (1) Expired-key rejection is opt-in: `Policy.reject_expired` defaults to false; CLI `verify --reject-expired` replaces `--allow-expired` (the spec leaves expiry enforcement to the CM). (2) `CKA_NEVER_EXTRACTABLE` is no longer derived or reported: it has different meanings in different CMs, so PACKeM does not deal with it (spec already silent). Example reports edited by hand (the default-policy line "policy: not expired" and the CKA_NEVER_EXTRACTABLE line removed). `ukm`: see the next entry. |
+| 2026-11-27 | **`ukm` reported, rejection opt-in** (user). The spec says KEMRecipientInfo `ukm` SHOULD be absent (RFC 9629 lets implementations that do not support it stop processing; PACKeM gives it no meaning and has its own freshness through the Evidence nonces). A present `ukm` is accepted and fed to the KDF as before, but now reported: a WARNING in the structure check and a `ukm` line in the message description. `Policy.reject_ukm` / CLI `verify --reject-ukm` rejects it. `build_artifact(ukm=)` exists for tests only. The audit's open points are all closed. |
 | 2026-11-07 | **The spec is not IETF work** (user): it is a contribution of the PKI Consortium Crypto Module WG (CM WG); the IETF tools are only used to render it. Front matter: `ipr: none` (removes the IETF Status of This Memo and IETF Trust copyright boilerplate; verified with xml2rfc 3.35.0), `workgroup: PKI Consortium CM WG`, and a `note_Copyright_Notice`: copyright held by the document authors. `category: std` (Standards Track) is kept: confirmed as the correct category by the user. |
 | 2026-11-06 | **New PACKeM OIDs** are created for this effort. For the PoC they are allocated from a fictitious arc, `1.3.6.1.4.1.32473.1` (RFC 5612 documentation PEN). See §3.1. |
 
@@ -597,7 +600,7 @@ Verifier semantics:
 - [x] 2026-11-07: first full draft of the spec, with generated examples.
 - [ ] User review of the spec, especially the proposed MUSTs (decision log 2026-11-07).
 - [ ] Open questions §6: 8 (migratable-key claims), 9 (existing write-up), 12 (Evidence(KEK) contents).
-- [ ] Install kramdown-rfc + xml2rfc to render the spec (system-wide: `sudo apt install xml2rfc ruby-kramdown-rfc2629`; then `kdrfc -h -t packem-spec.md`).
+- [x] 2026-11-27: kramdown-rfc + xml2rfc installed; the spec renders from `docs/packem/` with `kdrfc -h -t packem-spec.md`, no xml2rfc warnings.
 - [ ] Composite KEM recipients (draft-ietf-lamps-pq-composite-kem): add to `kem.KEMS`.
 - [ ] Decide whether to report the OpenSSL `authAttrs` tagging bug upstream.
 - [ ] Possible: HSM-side decapsulation hook (`open_artifact(decapsulate=...)` already exists).

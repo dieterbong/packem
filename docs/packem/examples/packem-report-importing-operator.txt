@@ -6,7 +6,6 @@ Checks:
   [ok] Evidence(Key) signature and AK certificate path: 1 signer(s)
   [ok] Evidence(Key) requirements: one key element with spki, purpose
   [ok] security strength: Minimal PACKeM Profile 256 bits >= id-ml-dsa-44 128 bits
-  [ok] policy: not expired
 
 PACKeM message:
   ContentInfo         : id-ct-authEnvelopedData
@@ -99,8 +98,7 @@ Attributes derived for import (informative):
   key type              : id-ml-dsa-44
   CKA_SIGN              : True
   CKA_SENSITIVE         : True
-  expiry (enforced)     : 2029-11-26T18:51:06+00:00
+  expiry (carried over) : 2029-11-26T18:51:06+00:00
   CKA_END_DATE          : 2029-11-25
   CKA_LOCAL             : False
-  CKA_NEVER_EXTRACTABLE : False
   (other capabilities)  : False

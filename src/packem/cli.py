@@ -116,7 +116,8 @@ def cmd_verify_kek(a) -> int:
     der = keys.read_der(_read(a.evidence), evidence.PEM_LABEL)
     info = profile.verify_kek_evidence(der, _certs(a.trust_anchor), _certs(a.cert), _at(a.at), _nonce(a.nonce),
                                        require_device_bound=a.require_device_bound,
-                                       require_platform=a.require_platform)
+                                       require_platform=a.require_platform,
+                                       expected_identifier=a.kek_id)
     print("Evidence(KEK) VALID")
     print(f"  KEK identifier : {', '.join(info.identifiers) or 'not reported'}")
     print(f"  KEM            : {oids.name_of(info.kem.oid)}")
@@ -140,8 +141,10 @@ def cmd_generate(a) -> int:
         der = keys.read_der(_read(a.recipient_evidence), evidence.PEM_LABEL)
         if a.kek_trust_anchor:
             info = profile.verify_kek_evidence(der, _certs(a.kek_trust_anchor),
+                                               expected_nonce=_nonce(a.kek_nonce),
                                                require_device_bound=a.require_device_bound,
-                                               require_platform=a.require_platform)
+                                               require_platform=a.require_platform,
+                                               expected_identifier=a.kek_id)
             if not info.platform:
                 print("warning: Evidence(KEK) has no platform element; "
                       "the TargetCM cannot be identified", file=sys.stderr)
@@ -200,7 +203,9 @@ def cmd_verify(a) -> int:
         allowed_purposes=frozenset(a.allow_purpose) if a.allow_purpose else None,
         expected_key_spki=keys.spki_der(keys.load_public_key(_read(a.expect_key))) if a.expect_key else None,
         expected_platform=_expected_platform(a.expect_platform),
-        reject_expired=not a.allow_expired,
+        expected_key_identifier=a.expect_key_id,
+        reject_expired=a.reject_expired,
+        reject_ukm=a.reject_ukm,
         accepted_signature_algorithms=(frozenset({oids.ID_ML_DSA_87}) if a.mldsa87_only
                                        else keys.SUPPORTED_SIGNATURE_ALGORITHMS),
     )
@@ -273,7 +278,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("evidence")
     s.add_argument("--trust-anchor", action="append", required=True, help="target vendor root(s)")
     s.add_argument("--cert", action="append", help="extra certificates (AK cert when sid is keyId/SPKI)")
-    s.add_argument("--nonce", help="expected nonce (hex or @file)")
+    s.add_argument("--nonce", help="expected nonce, Nonce_KEK (hex or @file)")
+    s.add_argument("--kek-id", help="expected KEK identifier (UUID_KEK); an identifier claim, if present, must match")
     s.add_argument("--require-device-bound", action="store_true",
                    help="policy: the KEK must be reported device-bound=true")
     s.add_argument("--require-platform", action="store_true",
@@ -291,6 +297,9 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--recipient-evidence", help="Evidence(KEK) of the TargetCM")
     g.add_argument("--recipient-pub", help="KEK public key (SPKI) when no Evidence(KEK) is used")
     s.add_argument("--kek-trust-anchor", action="append", help="verify Evidence(KEK) against these roots")
+    s.add_argument("--kek-nonce", help="(with --kek-trust-anchor) expected Nonce_KEK in Evidence(KEK) (hex or @file)")
+    s.add_argument("--kek-id", help="(with --kek-trust-anchor) expected UUID_KEK; an identifier claim, if present, "
+                                    "must match")
     s.add_argument("--require-device-bound", action="store_true",
                    help="policy (with --kek-trust-anchor): the KEK must be reported device-bound=true")
     s.add_argument("--require-platform", action="store_true",
@@ -318,9 +327,12 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--min-cc-eal", type=int, choices=range(1, 8), metavar="N",
                    help="policy: minimum EAL level of cceallevel, 1-7 (implies ccboot=true)")
     s.add_argument("--allow-purpose", action="append", help="policy: allowed key purpose (repeatable)")
-    s.add_argument("--allow-expired", action="store_true",
-                   help="policy: accept a Migrating Key with an expiry claim that has passed")
+    s.add_argument("--reject-ukm", action="store_true",
+                   help="policy: reject a message with a ukm in its KEMRecipientInfo (SHOULD be absent; always reported)")
+    s.add_argument("--reject-expired", action="store_true",
+                   help="policy: reject a Migrating Key with an expiry claim that has passed (verifier's clock)")
     s.add_argument("--expect-key", help="policy: public key (SPKI PEM/DER) of the expected Migrating Key")
+    s.add_argument("--expect-key-id", help="expected UUID_KeyS; an identifier claim, if present, must match")
     s.add_argument("--expect-platform", action="append", metavar="NAME=VALUE",
                    help="policy: expected Source CM platform claim, e.g. hwserial=SRC-0001 (repeatable)")
     s.add_argument("--mldsa87-only", action="store_true", help="policy: accept only ML-DSA-87 Evidence signatures")

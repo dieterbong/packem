@@ -271,8 +271,32 @@ def test_ciphertext_tamper_detected(material):
 
 
 def test_wrong_kek(material):
-    with pytest.raises(DecryptionError):
+    with pytest.raises(DecryptionError, match="rid does not designate this KEK"):
         _verify(material, _generate(material), kek=mlkem.MLKEM1024PrivateKey.generate())
+
+
+def test_kek_sensitive_false_rejected(material):
+    ev = profile.build_kek_evidence(material.kek.public_key(), "k", evidence.Signer(material.target_ak.key,
+                                    material.target_ak.cert), [material.target_int.cert],
+                                    protection={"sensitive": False, "device-bound": True})
+    with pytest.raises(EvidenceError, match="not sensitive"):
+        profile.verify_kek_evidence(ev, [material.target_root.cert])
+
+
+def test_kek_identifier_must_be_uuid_kek(material):
+    from conftest import KEK_ID
+    assert profile.verify_kek_evidence(material.kek_evidence, [material.target_root.cert],
+                                       expected_identifier=KEK_ID)
+    with pytest.raises(EvidenceError, match="is not UUID_KEK"):
+        profile.verify_kek_evidence(material.kek_evidence, [material.target_root.cert],
+                                    expected_identifier="00000000-0000-0000-0000-000000000000")
+
+
+def test_key_identifier_must_be_uuid_keys(material):
+    der = _generate(material)
+    assert _verify(material, der, expected_key_identifier=KEY_ID).valid
+    with pytest.raises(EvidenceError, match="is not UUID_KeyS"):
+        _verify(material, der, expected_key_identifier="other-key")
 
 
 # --------------------------------------------------------------------------
@@ -419,15 +443,32 @@ def test_attribute_carry_over(material):
                                                            "expiry": expiry}))
     attrs = r.derived_attributes()
     assert attrs["CKA_SENSITIVE"] is True and attrs["CKA_EXTRACTABLE"] is False
-    assert attrs["expiry (enforced)"] == "2030-06-01T12:00:00+00:00"
+    assert attrs["expiry (carried over)"] == "2030-06-01T12:00:00+00:00"
     assert attrs["CKA_END_DATE"] == "2030-05-31"  # rounded down: never later than the expiry
 
 
-def test_expired_key_rejected(material):
+def test_expired_key_rejected_only_by_policy(material):
     der = _generate_with_claims(material, {"expiry": "2026-01-01T00:00:00Z"})
+    assert _verify(material, der).valid  # enforcement is left to the CM; opt-in policy here
     with pytest.raises(PolicyError, match="expired"):
-        _verify(material, der)
-    assert _verify(material, der, reject_expired=False).valid
+        _verify(material, der, reject_expired=True)
+
+
+def test_ukm_reported_and_rejected_only_by_policy(material):
+    ev = profile.build_key_evidence(material.migrated_pkcs8, KEY_ID, material.signer, [material.vendor_int.cert])
+    der = artifact.build_artifact(material.migrated_pkcs8, ev, material.recipient_info, ukm=b"context")
+    r = _verify(material, der)  # still valid, and decrypts: the ukm feeds the KDF (RFC 9629)
+    assert r.decrypted
+    assert "ukm present (7 bytes, SHOULD be absent)" in r.checks[0].detail
+    assert "ukm       : 7 bytes (SHOULD be absent)" in r.format()
+    with pytest.raises(PolicyError, match="ukm"):
+        _verify(material, der, reject_ukm=True)
+    assert "no ukm" in _verify(material, _generate(material), reject_ukm=True).format()
+
+
+def test_never_extractable_not_derived(material):
+    attrs = _verify(material, _generate(material)).derived_attributes()
+    assert "CKA_NEVER_EXTRACTABLE" not in attrs and attrs["CKA_LOCAL"] is False
 
 
 def test_purpose_policy(material):

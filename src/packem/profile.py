@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from cryptography import x509
 
 from packem import artifact, evidence, kem, keys, oids
-from packem.errors import BindingError, EvidenceError, FormatError, PackemError, PolicyError
+from packem.errors import BindingError, DecryptionError, EvidenceError, FormatError, PackemError, PolicyError
 from packem.evidence import Claim, Element, Signer
 
 P = oids.ID_EVIDENCE_CLAIM_PLATFORM_BY_NAME
@@ -154,6 +154,7 @@ def verify_kek_evidence(
     accepted_signature_algorithms: frozenset[str] = keys.SUPPORTED_SIGNATURE_ALGORITHMS,
     require_device_bound: bool = False,
     require_platform: bool = False,
+    expected_identifier: str | None = None,
 ) -> KekInfo:
     """Verify Evidence(KEK) and extract the KEK. Raises EvidenceError/PolicyError.
 
@@ -162,6 +163,8 @@ def verify_kek_evidence(
     require_platform: policy; Evidence(KEK) SHOULD have a platform element so the
     ExportingOperator can check that the TargetCM is the correct one. Deciding from
     its claims is local policy (out of scope of the spec), left to the caller.
+    expected_identifier: UUID_KEK, when known. The spec says an identifier claim, if
+    present, MUST be UUID_KEK; this can only be checked against a known value.
     """
     # PACKeM does not require the identifier claim (UUID_KEK), unlike the draft's §5.2.
     ve = evidence.verify_evidence(der, trust_anchors, extra_certificates, at, accepted_signature_algorithms,
@@ -181,6 +184,11 @@ def verify_kek_evidence(
                             f"(found: {', '.join(purposes) or 'none'})")
     if key.value(K["extractable"]) is True:
         raise EvidenceError("Evidence(KEK) reports the KEK as extractable")
+    if key.value(K["sensitive"]) is False:
+        raise EvidenceError("Evidence(KEK) reports the KEK as not sensitive (sensitive, if present, must be true)")
+    kek_ids = key.values(K["identifier"])
+    if expected_identifier is not None and kek_ids and expected_identifier not in kek_ids:
+        raise EvidenceError(f"Evidence(KEK) identifier {', '.join(kek_ids)} is not UUID_KEK {expected_identifier}")
     if expected_nonce is not None:
         nonce = ev.transaction.value(evidence.CLAIM_NONCE) if ev.transaction else None
         if nonce != expected_nonce:
@@ -271,12 +279,16 @@ class Policy:
     required_platform_claims: tuple[str, ...] = ()
     allowed_purposes: frozenset[str] | None = None
     # Spec "Derivation of Key Attributes" leaves expiry enforcement to the CM; rejecting an expired
-    # Migrating Key here is a policy of whoever runs the verifier, using the verifier's clock.
-    reject_expired: bool = True
+    # Migrating Key here is an opt-in policy of whoever runs the verifier, using the verifier's clock.
+    reject_expired: bool = False
+    # Spec "Recipient Information": ukm SHOULD be absent. Always reported; rejected only with this opt-in policy.
+    reject_ukm: bool = False
     # Expected source (spec "Inspection", step 5): the key and Source CM agreed with the
     # Exporting Operator. expected_platform maps platform claim names to expected values.
     expected_key_spki: bytes | None = None
     expected_platform: dict | None = None
+    # UUID_KeyS, when known: the spec says an identifier claim, if present, MUST be UUID_KeyS.
+    expected_key_identifier: str | None = None
     accepted_signature_algorithms: frozenset[str] = keys.SUPPORTED_SIGNATURE_ALGORITHMS
 
 
@@ -348,10 +360,9 @@ class Report:
         # so it is rounded down to the last day that ends no later than the expiry.
         expiry = el.value(K["expiry"])
         if expiry is not None:
-            attrs["expiry (enforced)"] = expiry.isoformat()
+            attrs["expiry (carried over)"] = expiry.isoformat()
             attrs["CKA_END_DATE"] = (expiry.astimezone(dt.UTC).date() - dt.timedelta(days=1)).isoformat()
         attrs["CKA_LOCAL"] = False  # imported, not generated on the target
-        attrs["CKA_NEVER_EXTRACTABLE"] = False  # it was extracted from the source
         return attrs
 
     def _ok(self, name: str, detail: str = "") -> None:
@@ -415,8 +426,12 @@ def examine(
     try:
         r.view = artifact.inspect_artifact(der)
         r.algorithm_profile = artifact.check_packem_framing(r.view)
-        r._ok("structure", "AuthEnvelopedData, KEMRecipientInfo, id-ct-privateKeyInfo, one Evidence(Key); "
-                           f"{r.algorithm_profile.name}")
+        detail = ("AuthEnvelopedData, KEMRecipientInfo, id-ct-privateKeyInfo, one Evidence(Key); "
+                  f"{r.algorithm_profile.name}")
+        ukm = r.view.recipients[0].ukm
+        if ukm is not None:  # spec "Recipient Information": ukm SHOULD be absent (reported, not rejected)
+            detail += f"; WARNING: ukm present ({len(ukm)} bytes, SHOULD be absent)"
+        r._ok("structure", detail)
 
         step = "Evidence(Key) syntax"
         r.parsed_evidence = evidence.parse_evidence(r.view.evidence_der)
@@ -439,7 +454,13 @@ def examine(
                 raise EvidenceError(f"key element has no {name} claim")
         if r.key_element.value(K["device-bound"]) is True:
             raise EvidenceError("a migrating key cannot be reported device-bound=true")
-        r._ok(step, "one key element with spki, purpose")
+        detail = "one key element with spki, purpose"
+        if policy.expected_key_identifier is not None and r.key_identifiers:
+            if policy.expected_key_identifier not in r.key_identifiers:
+                raise EvidenceError(f"Evidence(Key) identifier {', '.join(r.key_identifiers)} is not UUID_KeyS "
+                                    f"{policy.expected_key_identifier}")
+            detail += ", identifier = UUID_KeyS"
+        r._ok(step, detail)
 
         step = "security strength"
         r._ok(step, artifact.check_security_strength(r.algorithm_profile, r.key_spki))
@@ -451,6 +472,11 @@ def examine(
             return r
 
         step = "decryption"
+        if kek_private_key is not None:
+            # Spec "Ingestion", step 1: the rid must designate this KEK.
+            ski = keys.key_identifier(keys.spki_der(kek_private_key.public_key()))
+            if r.view.recipients[0].rid != f"subjectKeyIdentifier {ski.hex()}":
+                raise DecryptionError("KEMRecipientInfo rid does not designate this KEK")
         r.one_asymmetric_key = artifact.open_artifact(r.view, kek_private_key, decapsulate)
         r._ok(step, "KEM, KDF, key unwrap, AES-GCM (the tag also authenticates Evidence(Key))")
 
@@ -504,6 +530,10 @@ def _apply_policy(r: Report, policy: Policy, at: dt.datetime) -> None:
     ev = r.parsed_evidence
     nonce = ev.transaction.value(evidence.CLAIM_NONCE) if ev.transaction else None
     applied = []
+    if policy.reject_ukm:
+        if r.view.recipients[0].ukm is not None:
+            raise PolicyError("KEMRecipientInfo carries a ukm (SHOULD be absent)")
+        applied.append("no ukm")
     if policy.require_nonce and nonce is None:
         raise PolicyError("Evidence(Key) has no nonce")
     if policy.expected_nonce is not None:

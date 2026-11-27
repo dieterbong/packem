@@ -103,11 +103,13 @@ def build_artifact(
     content_encryption: str = oids.ID_AES256_GCM,
     kdf: str | None = None,
     wrap: str | None = None,
+    ukm: bytes | None = None,
 ) -> bytes:
     """Encrypt a OneAsymmetricKey for the recipient, binding the Evidence as an authAttr. Returns DER.
 
     kdf and wrap default to those of the supported algorithm profile using the recipient's
-    KEM, or else to the RFC 9936 defaults of that KEM.
+    KEM, or else to the RFC 9936 defaults of that KEM. ukm (RFC 9629 user keying material)
+    SHOULD be absent in PACKeM; it exists here only to test verifiers.
     """
     keys.spki_from_pkcs8(one_asymmetric_key)  # must be a parseable private key
     cek_len = kem.GCM_KEY_LENGTH.get(content_encryption)
@@ -121,9 +123,9 @@ def build_artifact(
     wrap = wrap or (ap.wrap if ap else k.default_wrap)
     kek_len = kem.WRAP_KEY_LENGTH[wrap]
     ss, kemct = k.encapsulate(recipient.public_key)
-    kek = kem.kdf(kdf, ss, kek_len, kem.kem_other_info(wrap, kek_len))
+    kek = kem.kdf(kdf, ss, kek_len, kem.kem_other_info(wrap, kek_len, ukm))
     cek = os.urandom(cek_len)
-    kemri = KEMRecipientInfo({
+    fields = {
         "version": 0,
         "rid": recipient.rid,
         "kem": {"algorithm": k.oid},
@@ -132,7 +134,10 @@ def build_artifact(
         "kek_length": kek_len,
         "wrap": {"algorithm": wrap},
         "encrypted_key": kem.wrap(wrap, kek, cek),
-    })
+    }
+    if ukm is not None:
+        fields["ukm"] = ukm
+    kemri = KEMRecipientInfo(fields)
     ri = cms.RecipientInfo(name="ori", value=cms.OtherRecipientInfo({
         "ori_type": oids.ID_ORI_KEM, "ori_value": core.Any.load(kemri.dump())}))
 
@@ -172,6 +177,11 @@ class KemRecipientView:
     wrap: str
     kemct_length: int
     raw: KEMRecipientInfo
+
+    @property
+    def ukm(self) -> bytes | None:
+        """RFC 9629 user keying material, or None. The spec says it SHOULD be absent."""
+        return self.raw["ukm"].native if present(self.raw["ukm"]) else None
 
 
 @dataclass
@@ -431,6 +441,8 @@ def format_artifact(view: ArtifactView) -> str:
             f"        kdf       : {oids.name_of(r.kdf)}",
             f"        wrap      : {oids.name_of(r.wrap)} (kekLength {r.kek_length})",
         ]
+        if r.ukm is not None:
+            out.append(f"        ukm       : {len(r.ukm)} bytes (SHOULD be absent)")
     for name in view.other_recipients:
         out.append(f"    [-] {name} (not supported by PACKeM)")
     out += [
