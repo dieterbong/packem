@@ -68,7 +68,6 @@ normative:
 
 informative:
   RFC7468:
-  RFC7942:
   RFC9334:
   I-D.ietf-lamps-pq-composite-kem:
   PKIC:
@@ -1152,6 +1151,11 @@ Editor's note: This section is to be removed before publication.
 --- back
 
 # ASN.1 Module {#asn1-module}
+
+This module imports the `ATTRIBUTE` class from {{RFC5912}} and the `Evidence`
+type from {{I-D.ietf-rats-pkix-key-attestation}}. The module identifier of the
+latter, like the other object identifiers of that document, is a placeholder
+until IANA assigns it.
 
 ~~~ asn1
 PACKeM-2026

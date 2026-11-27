@@ -472,6 +472,9 @@ Verifier semantics:
 
 ## 8. Environment notes
 
+- **Commits are made by the user, manually** (user, 2026-11-27). Never commit, and never offer to
+  commit or push on the user's behalf. Leave changes in the working tree; check `git status` /
+  `git log` when the commit state matters instead of asking the user.
 - The Bash sandbox (bubblewrap) fails to start in this directory with
   `Can't create file at .../packem/.claude/settings.json: Read-only file system`.
   Commands have been run with the sandbox disabled. On 2026-11-24 it failed
@@ -576,6 +579,8 @@ Verifier semantics:
 | 2026-11-27 | **Figure 1 simplified** (user): the a/b/c sub-steps of steps 6 and 8 removed from the figure (their text is in the flow list), "8. Ingest" → "8. IngestPACKeM", the Source CM–Target CM gap narrowed so the figure is 64 characters wide (xml2rfc no longer drops its indentation). The flow list's sub-steps, written "a."/"b.", rendered as one run-on paragraph; they are now bullet lists and point to GeneratePACKeM/IngestPACKeM (#generate-packem, #ingest-packem). |
 | 2026-11-27 | **Writing rule: aasvg arrows need at least two dashes** (user; PLAN §7.1): `->` renders incorrectly in PDF. Figure 1 step 3 return arrow changed from `--- Evidence(KEK) ->` to `-- Evidence(KEK) -->`; no other short arrow in the spec. |
 | 2026-11-27 | **Writing rule extended: plain aasvg lines need at least three dashes** (user; PLAN §7.1): `--` renders incorrectly in PDF. Figure 1's step 3 return arrow is now `--- Evidence(KEK) -->`; the Target CM–Importing Operator column was widened from 20 to 21 characters (figure 65 wide), and `UUID_KEK` / `UUID_KeyT` arrows lengthened to match. All dash runs checked by script. |
+| 2026-11-27 | **The user commits manually** (PLAN §8): never commit or offer to commit; check `git status` instead of asking. |
+| 2026-11-27 | **Unused-reference warnings cleared.** RFC 7942: no longer cited since commit 2044dc7 replaced "to be removed before publication, following {{RFC7942}}" with an editor's note; reference entry removed. RFC 5912: was cited only in an ASN.1 comment; the ASN.1 Module appendix now opens with a sentence citing it (ATTRIBUTE class) and the Evidence draft (Evidence type), and notes that the draft's module identifier is a placeholder until IANA assigns it (restores part of the note removed with the IANA section). |
 | 2026-11-07 | **The spec is not IETF work** (user): it is a contribution of the PKI Consortium Crypto Module WG (CM WG); the IETF tools are only used to render it. Front matter: `ipr: none` (removes the IETF Status of This Memo and IETF Trust copyright boilerplate; verified with xml2rfc 3.35.0), `workgroup: PKI Consortium CM WG`, and a `note_Copyright_Notice`: copyright held by the document authors. `category: std` (Standards Track) is kept: confirmed as the correct category by the user. |
 | 2026-11-06 | **New PACKeM OIDs** are created for this effort. For the PoC they are allocated from a fictitious arc, `1.3.6.1.4.1.32473.1` (RFC 5612 documentation PEN). See §3.1. |
 
@@ -593,7 +598,6 @@ Verifier semantics:
 - [ ] User review of the spec, especially the proposed MUSTs (decision log 2026-11-07).
 - [ ] Open questions §6: 8 (migratable-key claims), 9 (existing write-up), 12 (Evidence(KEK) contents).
 - [ ] Install kramdown-rfc + xml2rfc to render the spec (system-wide: `sudo apt install xml2rfc ruby-kramdown-rfc2629`; then `kdrfc -h -t packem-spec.md`).
-- [ ] **Reminder (user, 2026-11-27):** clear the two remaining xml2rfc "Unused reference" warnings: RFC 5912 is cited only in an ASN.1 comment (`-- [RFC5912]`; add a citation in the text near the module), and RFC 7942 is reported unused although Implementation Status cites it (find out why).
 - [ ] Composite KEM recipients (draft-ietf-lamps-pq-composite-kem): add to `kem.KEMS`.
 - [ ] Decide whether to report the OpenSSL `authAttrs` tagging bug upstream.
 - [ ] Possible: HSM-side decapsulation hook (`open_artifact(decapsulate=...)` already exists).
