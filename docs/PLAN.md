@@ -463,6 +463,12 @@ Verifier semantics:
   humans. Applies to the spec and to user-visible text of the reference
   implementation (CLI help, report text). Older decision-log entries quote
   earlier wording and are left as history.
+- **aasvg dash minimums for the PDF output** (user, 2026-11-27). In `~~~ aasvg` figures:
+  - an arrowhead needs at least two dashes next to it: `-->` and `<--` render, `->` and `<-` do not;
+  - a line without an arrowhead needs at least three dashes: `---` renders, `--` does not.
+  So a labelled arrow is at least `--- label -->`. When a label does not fit, widen the column rather than
+  shorten a dash run (Figure 1's Target CM–Importing Operator column is 21 characters for `--- Evidence(KEK) -->`).
+  Generate or check figures by script: every dash run next to `<` or `>` has >= 2 dashes, every other run >= 3.
 
 ## 8. Environment notes
 
@@ -567,6 +573,9 @@ Verifier semantics:
 | 2026-11-27 | **`.venv` recreated** (user): it had been copied from the old `jp_work/packem` location, so its scripts (`packem`, `pip`, `pytest`), activate files and the editable install of `packem` pointed there. Rebuilt with `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"` (cryptography 50.0.2, asn1crypto 1.5.1, pytest 9.2.0, same versions); `packem` now imports from this project's `src/`. 77 tests pass. |
 | 2026-11-27 | **Scope widened from HSMs to cryptographic modules (CMs)** (user chose both recommendations). (A) A CM is any cryptographic module (FIPS 140-3 / ISO/IEC 19790: hardware, software or firmware) that can produce Evidence per draft-ietf-rats-pkix-key-attestation and, as a Target CM, hold a KEK whose private key never leaves it; the draft's term HSM corresponds to CM. (B) Roles are "Source CM" / "Target CM". Spec: Terminology entry "Cryptographic Module (CM)" (FIPS140-3 and ISO19790 informative references added), Abstract, Introduction (HSMs, smart cards, cloud key management services), keyword "cryptographic module", figure headers, every generic "HSM" → "CM", "HSM Functions" → "CM Functions" (#cm-functions). New Security Considerations "Assurance of Cryptographic Modules" (#cm-assurance): assurance depends on the CM type, `device-bound` on a software module binds to a software instance, the Exporting Operator's policy should consider the Target CM type; Algorithm Choices: confidentiality is no stronger than the Target CM's protection of the KEK. Code/docs: SourceHSM/TargetHSM → SourceCM/TargetCM in report text, CLI help, docstrings, tests, PlantUML (PNG regenerated), examples README, threats.txt (back to CM: reverses the 2026-11-13 "HSM replaces CM" terminology decision), CLAUDE.md; example report renamed `packem-report-target-cm.txt`. The example devices stay HSMs ("Example Source HSM …"). Examples regenerated, 77 tests pass, spec renders with kdrfc (no undefined references). |
 | 2026-11-27 | **Writing rule: no "whose" for non-human entities** (user; PLAN §7.1). Rephrased the four occurrences in the spec (Cryptographic Module and Sensitive Key definitions, expiry in Derivation of Key Attributes, Assurance of Cryptographic Modules) and the `verify --allow-expired` help. |
+| 2026-11-27 | **Figure 1 simplified** (user): the a/b/c sub-steps of steps 6 and 8 removed from the figure (their text is in the flow list), "8. Ingest" → "8. IngestPACKeM", the Source CM–Target CM gap narrowed so the figure is 64 characters wide (xml2rfc no longer drops its indentation). The flow list's sub-steps, written "a."/"b.", rendered as one run-on paragraph; they are now bullet lists and point to GeneratePACKeM/IngestPACKeM (#generate-packem, #ingest-packem). |
+| 2026-11-27 | **Writing rule: aasvg arrows need at least two dashes** (user; PLAN §7.1): `->` renders incorrectly in PDF. Figure 1 step 3 return arrow changed from `--- Evidence(KEK) ->` to `-- Evidence(KEK) -->`; no other short arrow in the spec. |
+| 2026-11-27 | **Writing rule extended: plain aasvg lines need at least three dashes** (user; PLAN §7.1): `--` renders incorrectly in PDF. Figure 1's step 3 return arrow is now `--- Evidence(KEK) -->`; the Target CM–Importing Operator column was widened from 20 to 21 characters (figure 65 wide), and `UUID_KEK` / `UUID_KeyT` arrows lengthened to match. All dash runs checked by script. |
 | 2026-11-07 | **The spec is not IETF work** (user): it is a contribution of the PKI Consortium Crypto Module WG (CM WG); the IETF tools are only used to render it. Front matter: `ipr: none` (removes the IETF Status of This Memo and IETF Trust copyright boilerplate; verified with xml2rfc 3.35.0), `workgroup: PKI Consortium CM WG`, and a `note_Copyright_Notice`: copyright held by the document authors. `category: std` (Standards Track) is kept: confirmed as the correct category by the user. |
 | 2026-11-06 | **New PACKeM OIDs** are created for this effort. For the PoC they are allocated from a fictitious arc, `1.3.6.1.4.1.32473.1` (RFC 5612 documentation PEN). See §3.1. |
 
@@ -584,6 +593,7 @@ Verifier semantics:
 - [ ] User review of the spec, especially the proposed MUSTs (decision log 2026-11-07).
 - [ ] Open questions §6: 8 (migratable-key claims), 9 (existing write-up), 12 (Evidence(KEK) contents).
 - [ ] Install kramdown-rfc + xml2rfc to render the spec (system-wide: `sudo apt install xml2rfc ruby-kramdown-rfc2629`; then `kdrfc -h -t packem-spec.md`).
+- [ ] **Reminder (user, 2026-11-27):** clear the two remaining xml2rfc "Unused reference" warnings: RFC 5912 is cited only in an ASN.1 comment (`-- [RFC5912]`; add a citation in the text near the module), and RFC 7942 is reported unused although Implementation Status cites it (find out why).
 - [ ] Composite KEM recipients (draft-ietf-lamps-pq-composite-kem): add to `kem.KEMS`.
 - [ ] Decide whether to report the OpenSSL `authAttrs` tagging bug upstream.
 - [ ] Possible: HSM-side decapsulation hook (`open_artifact(decapsulate=...)` already exists).

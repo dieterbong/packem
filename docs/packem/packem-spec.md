@@ -258,41 +258,36 @@ values.
 consumed.
 
 ~~~ aasvg
-Exporting                 Source             Target             Importing
-Operator                    CM                 CM                Operator
-   |                         |                  |                    |
-   |------------------------ 1. Nonce_KEK -------------------------->|
-   |                         |                  |                    |
-   |                         |                  |<-- 2. Create KEK   |
-   |                         |                  |--- UUID_KEK ------>|
-   |                         |                  |<-- 3. Request      |
-   |                         |                  |   Evidence(KEK)    |
-   |                         |                  |   (UUID_KEK,       |
-   |                         |                  |    Nonce_KEK)      |
-   |                         |                  |--- Evidence(KEK) ->|
-   |<----------------- 4. Evidence(KEK), Nonce_Key ------------------|
-   |                         |                  |                    |
-   | 5. Verify Evidence(KEK) |                  |                    |
-   |                         |                  |                    |
-   |--- 6. GeneratePACKeM(   |                  |                    |
-   |      UUID_KeyS,         |                  |                    |
-   |      Evidence(KEK),     |                  |                    |
-   |      Nonce_Key) ------->|                  |                    |
-   |                         | a. Evidence(Key) |                    |
-   |                         | b. PKCS #8 key   |                    |
-   |                         | c. encrypt to KEK|                    |
-   |<---- PACKeM message-----|                  |                    |
-   |                         |                  |                    |
-   |------------------------ 7. PACKeM message --------------------->|
-   |                         |                  |  (Evidence(Key)    |
-   |                         |                  |   inspectable)     |
-   |                         |                  |<-- 8. Ingest       |
-   |                         |                  |  (UUID_KEK, msg)   |
-   |                         |                  | a. decrypt         |
-   |                         |                  | b. derive attrs    |
-   |                         |                  |    from Evidence   |
-   |                         |                  | c. create key      |
-   |                         |                  |--- UUID_KeyT ----->|
+Exporting                 Source     Target             Importing
+Operator                    CM         CM                Operator
+   |                         |          |                     |
+   |--------------------- 1. Nonce_KEK ---------------------->|
+   |                         |          |                     |
+   |                         |          |<-- 2. Create KEK    |
+   |                         |          |--- UUID_KEK ------->|
+   |                         |          |                     |
+   |                         |          |<-- 3. Request       |
+   |                         |          |   Evidence(KEK)     |
+   |                         |          |   (UUID_KEK,        |
+   |                         |          |    Nonce_KEK)       |
+   |                         |          |--- Evidence(KEK) -->|
+   |<-------------- 4. Evidence(KEK), Nonce_Key --------------|
+   |                         |          |                     |
+   | 5. Verify Evidence(KEK) |          |                     |
+   |                         |          |                     |
+   |--- 6. GeneratePACKeM(   |          |                     |
+   |      UUID_KeyS,         |          |                     |
+   |      Evidence(KEK),     |          |                     |
+   |      Nonce_Key) ------->|          |                     |
+   |<---- PACKeM message-----|          |                     |
+   |                         |          |                     |
+   |------------------- 7. PACKeM message ------------------->|
+   |                         |          |  (Evidence(Key)     |
+   |                         |          |   inspectable)      |
+   |                         |          |                     |
+   |                         |          |<-- 8. IngestPACKeM  |
+   |                         |          |  (UUID_KEK, msg)    |
+   |                         |          |--- UUID_KeyT ------>|
 ~~~
 {: #fig-flow title="PACKeM message flow"}
 
@@ -306,27 +301,32 @@ they are not used, steps 1 to 6 proceed without them.
 3. The Importing Operator requests Evidence(KEK) ({{kek-evidence}}), giving
    the Target CM Nonce_KEK, if used.
 4. Evidence(KEK) is conveyed to the Exporting Operator, together with
-   Nonce_Key provided by the Importing Operator. The conveyance channel is 
+   Nonce_Key provided by the Importing Operator. The conveyance channel is
    out of scope of this specification.
 5. The Exporting Operator verifies Evidence(KEK) ({{verify-kek}}). This
    establishes that the KEK is held by a genuine CM from a vendor the
    Exporting Operator trusts.
 6. The Exporting Operator asks the Source CM to produce a PACKeM message for
    the key designated by UUID_KeyS, giving it Evidence(KEK) and Nonce_Key.
-   The Source CM:
-   a. generates Evidence(Key), which reports Nonce_Key;
-   b. formats the key as PKCS #8 and encrypts it;
-   c. produces the PACKeM message ({{generation}}).
+   The Source CM, in GeneratePACKeM ({{generate-packem}}):
+
+   * generates Evidence(Key), which reports Nonce_Key;
+   * formats the key as PKCS #8 and encrypts it to the KEK;
+   * produces the PACKeM message ({{generation}}).
+
 7. The PACKeM message is conveyed to the Importing Operator. Because
    Evidence(Key) is not encrypted, the Importing Operator can appraise the
    Migrating Key before ingesting it ({{inspection}}).
 8. The Importing Operator submits the message to the Target CM along with
-   UUID_KEK. The Target CM:
-   a. decrypts the key;
-   b. verifies the binding to Evidence(Key);
-   c. derives the attributes of the new key from Evidence(Key) ({{ingestion}});
-   d. creates the key, assigns it a new identifier, UUID_KeyT, and returns
-      it. UUID_KeyT is independent of UUID_KeyS.
+   UUID_KEK. The Target CM, in IngestPACKeM ({{ingest-packem}}):
+
+   * decrypts the key;
+   * verifies the binding to Evidence(Key);
+   * derives the attributes of the new key from Evidence(Key)
+     ({{ingestion}});
+   * creates the key, assigns it a new identifier, UUID_KeyT, and returns
+     it. UUID_KeyT is independent of UUID_KeyS.
+
 
 The functions that operators invoke on CMs (CreateKEK, RequestEvidence,
 GeneratePACKeM and IngestPACKeM) are not specified by this document
@@ -342,15 +342,15 @@ A PACKeM message is a CMS `ContentInfo` {{RFC5652}} with a `contentType` of
 
 ~~~ asn1
 ContentInfo {
-  contentType  id-ct-authEnvelopedData,  -- 1.2.840.113549.1.9.16.1.23
+  contentType  id-ct-authEnvelopedData, -- 1.2.840.113549.1.9.16.1.23
   content      AuthEnvelopedData {
     version                   0,
     originatorInfo            -- absent
     recipientInfos            { ori: KEMRecipientInfo },
     authEncryptedContentInfo  {
-      contentType                 id-ct-privateKeyInfo,
-      contentEncryptionAlgorithm  e.g., id-aes256-GCM (GCMParameters),
-      encryptedContent            AEAD(OneAsymmetricKey)
+      contentType                id-ct-privateKeyInfo,
+      contentEncryptionAlgorithm e.g., id-aes256-GCM (GCMParameters),
+      encryptedContent           AEAD(OneAsymmetricKey)
     },
     authAttrs {
       contentType            id-ct-privateKeyInfo,
