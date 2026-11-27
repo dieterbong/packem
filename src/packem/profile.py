@@ -211,7 +211,7 @@ def build_key_evidence(
     timestamp: dt.datetime | None = None,
     key_claims: dict | None = None,
 ) -> bytes:
-    """Evidence(Key): one key element describing the migrated key, optional platform/transaction.
+    """Evidence(Key): one key element describing the migrating key, optional platform/transaction.
 
     key_identifier (UUID_KeyS) is required, as the Evidence draft requires it.
     """
@@ -239,7 +239,7 @@ def generate(
         raise FormatError(f"the KEK algorithm {oids.name_of(kem_oid)} belongs to no supported algorithm profile "
                           f"({', '.join(p.name for p in artifact.ALGORITHM_PROFILES)})")
     if (key_claims or {}).get("device-bound") is True:
-        raise FormatError("a migrated key cannot be reported device-bound=true")
+        raise FormatError("a migrating key cannot be reported device-bound=true")
     artifact.check_security_strength(algorithm_profile, keys.spki_from_pkcs8(one_asymmetric_key))
     ev = build_key_evidence(one_asymmetric_key, key_identifier, signer, intermediates, platform,
                             purposes, nonce, timestamp, key_claims)
@@ -270,7 +270,8 @@ class Policy:
     min_cc_eal_level: int | None = None
     required_platform_claims: tuple[str, ...] = ()
     allowed_purposes: frozenset[str] | None = None
-    # Spec "Derivation of Key Attributes": a Migrated Key whose expiry has passed SHOULD NOT be ingested.
+    # Spec "Derivation of Key Attributes" leaves expiry enforcement to the HSM; rejecting an expired
+    # Migrating Key here is a policy of whoever runs the verifier, using the verifier's clock.
     reject_expired: bool = True
     # Expected source (spec "Inspection", step 5): the key and Source HSM agreed with the
     # Exporting Operator. expected_platform maps platform claim names to expected values.
@@ -376,7 +377,7 @@ class Report:
             for i, reason in self.verified_evidence.rejected_signatures:
                 out.append(f"  signature block [{i}] not accepted: {reason}")
         if self.key_element is not None:
-            out += ["", "Migrated key:"]
+            out += ["", "Migrating key:"]
             out.append(f"  source identifier (UUID_KeyS) : {', '.join(self.key_identifiers) or 'not reported'}")
             out.append("  target identifier (UUID_KeyT) : assigned by the TargetHSM at ingestion")
             out.append(f"  algorithm  : {oids.name_of(keys.spki_algorithm(self.key_spki))}")
@@ -437,7 +438,7 @@ def examine(
             if r.key_element.value(K[name]) is None:
                 raise EvidenceError(f"key element has no {name} claim")
         if r.key_element.value(K["device-bound"]) is True:
-            raise EvidenceError("a migrated key cannot be reported device-bound=true")
+            raise EvidenceError("a migrating key cannot be reported device-bound=true")
         r._ok(step, "one key element with spki, purpose")
 
         step = "security strength"
@@ -512,7 +513,7 @@ def _apply_policy(r: Report, policy: Policy, at: dt.datetime) -> None:
     platform = r.platform
     if policy.expected_key_spki is not None:
         if r.key_spki != policy.expected_key_spki:
-            raise PolicyError("Evidence(Key) does not describe the expected Migrated Key (spki differs)")
+            raise PolicyError("Evidence(Key) does not describe the expected Migrating Key (spki differs)")
         applied.append("expected key")
     for name, value in (policy.expected_platform or {}).items():
         if platform.get(name) != value:
@@ -538,7 +539,7 @@ def _apply_policy(r: Report, policy: Policy, at: dt.datetime) -> None:
     expiry = r.key_element.value(K["expiry"])
     if policy.reject_expired and expiry is not None:
         if expiry <= at:
-            raise PolicyError(f"the Migrated Key expired at {expiry.isoformat()}")
+            raise PolicyError(f"the Migrating Key expired at {expiry.isoformat()}")
         applied.append("not expired")
     if policy.allowed_purposes is not None:
         extra = set(r.purposes) - set(policy.allowed_purposes)

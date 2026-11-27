@@ -213,7 +213,7 @@ def test_ml_kem_768_kek_not_in_algorithm_profile(material):
         _verify(material, artifact.build_artifact(material.migrated_pkcs8, ev, recipient), kek=kek)
 
 
-def test_device_bound_migrated_key_rejected(material):
+def test_device_bound_migrating_key_rejected(material):
     with pytest.raises(FormatError, match="device-bound"):
         profile.generate(material.migrated_pkcs8, KEY_ID, material.signer, material.recipient_info,
                          key_claims={"device-bound": True})
@@ -382,11 +382,11 @@ def test_security_strength_of_keys():
     assert keys.security_strength(keys.spki_der(mlkem.MLKEM1024PrivateKey.generate().public_key())) == 256
 
 
-def test_profile_not_weaker_than_migrated_key(material):
+def test_profile_not_weaker_than_migrating_key(material):
     import dataclasses
     weak = dataclasses.replace(artifact.MINIMAL_PACKEM_PROFILE, name="Weak Test Profile", security_strength=128)
     strong_key = keys.spki_der(mldsa.MLDSA87PrivateKey.generate().public_key())
-    with pytest.raises(FormatError, match="weaker than the Migrated Key"):
+    with pytest.raises(FormatError, match="weaker than the Migrating Key"):
         artifact.check_security_strength(weak, strong_key)
     assert "not checked" not in artifact.check_security_strength(weak, keys.spki_der(
         mldsa.MLDSA44PrivateKey.generate().public_key()))
@@ -402,7 +402,7 @@ def test_expected_source_policy(material):
     r = _verify(material, der, expected_key_spki=spki, expected_platform={"hwserial": "SN-0001"})
     assert "expected key" in [c for c in r.checks if c.name == "policy"][0].detail
     other = keys.spki_der(mldsa.MLDSA44PrivateKey.generate().public_key())
-    with pytest.raises(PolicyError, match="expected Migrated Key"):
+    with pytest.raises(PolicyError, match="expected Migrating Key"):
         _verify(material, der, expected_key_spki=other)
     with pytest.raises(PolicyError, match="expected Source HSM"):
         _verify(material, der, expected_platform={"hwserial": "SN-9999"})

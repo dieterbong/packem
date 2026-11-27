@@ -296,7 +296,7 @@ def profile_for_kem(kem_oid: str) -> AlgorithmProfile | None:
 
 
 def check_security_strength(algorithm_profile: AlgorithmProfile, key_spki: bytes) -> str:
-    """Spec "Algorithm Profiles": the profile MUST NOT be weaker than the Migrated Key.
+    """Spec "Algorithm Profiles": the profile MUST NOT be weaker than the Migrating Key.
 
     Raises FormatError when it is; returns a description of the check.
     The strength of an unknown key algorithm cannot be determined: the check is skipped.
@@ -307,7 +307,7 @@ def check_security_strength(algorithm_profile: AlgorithmProfile, key_spki: bytes
         return f"strength of {alg} unknown to this implementation; not checked"
     if strength > algorithm_profile.security_strength:
         raise FormatError(f"the {algorithm_profile.name} ({algorithm_profile.security_strength} bits) is weaker "
-                          f"than the Migrated Key ({alg}, {strength} bits)")
+                          f"than the Migrating Key ({alg}, {strength} bits)")
     return f"{algorithm_profile.name} {algorithm_profile.security_strength} bits >= {alg} {strength} bits"
 
 

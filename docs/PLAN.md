@@ -17,7 +17,7 @@ Supporting deliverable: a Python reference implementation (`src/packem/`)
 that:
 
 - **generates sample data**: complete, reproducible example sets (PKIs, KEK,
-  Evidence(KEK), migrated key, PACKeM messages, pretty-prints) used in the
+  Evidence(KEK), Migrating Key, PACKeM messages, pretty-prints) used in the
   spec's examples appendix (`packem examples`);
 - **verifies and reports** any valid PACKeM message. The verifier is generic:
   it accepts every structure the spec allows, reports everything it finds, and
@@ -30,7 +30,7 @@ A PACKeM message:
 - transfers a **private key**, using the PKCS #8 content type from RFC 9939;
 - is encrypted for a **KEK of the target HSM**. That KEK is itself attested by
   Evidence(KEK);
-- carries an **attestation** of the migrated key, Evidence(Key) per
+- carries an **attestation** of the Migrating Key, Evidence(Key) per
   draft-ietf-rats-pkix-key-attestation, as an authenticated attribute. The
   target HSM derives the new key's attributes from it.
 
@@ -140,25 +140,26 @@ Gaps that PACKeM has to fill:
 All OIDs live in `src/packem/oids.py`, which is the single source of truth.
 Update this table whenever a value is allocated there.
 
-### 3.1 PACKeM OIDs (new, from a fictitious arc)
+### 3.1 PACKeM OIDs (PKI Consortium CM WG arc, since 2026-11-27)
 
-For the proof of concept, PACKeM OIDs come from a **fictitious arc** under IANA
-PEN **32473**. RFC 5612 reserves that number for documentation and examples, so
-it can't collide with a real assignment. These values **must not** be used in
-production. Before then, they'll need a real arc (for example a Crypto4A PEN or
-an IETF registration).
+PACKeM OIDs come from the arc **1.3.6.1.4.1.64279.2.1**, which the PKI
+Consortium (IANA PEN **64279**) assigned to its Crypto Module Working Group.
+Until 2026-11-27 they came from a fictitious arc under the RFC 5612
+documentation PEN 32473 (`1.3.6.1.4.1.32473.1`).
 
 | OID | Name | Purpose |
 |---|---|---|
-| `1.3.6.1.4.1.32473` | (fictitious root) | RFC 5612 documentation PEN |
-| `…32473.1` | `id-packem` | PACKeM root |
-| `…32473.1.0` | `id-packem-mod` | ASN.1 module arc |
-| `…32473.1.0.1` | `id-mod-packem-2026` | PACKeM ASN.1 module |
-| `…32473.1.1` | `id-packem-ct` | CMS content-type arc (reserved, none allocated yet) |
-| `…32473.1.2` | `id-packem-aa` | Attribute arc |
-| `…32473.1.2.1` | `id-aa-packem-evidence` | Attribute carrying the key-attestation Evidence |
-| `…32473.1.3` | `id-packem-claim` | Arc for migration-specific Evidence claims (reserved, see §2.3) |
-| `…32473.1.4` | `id-packem-alg` | Algorithm identifier arc (reserved) |
+| `1.3.6.1.4.1.64279` | `pkic(64279)` | IANA PEN of the PKI Consortium |
+| `…64279.2` | `workgroups(2)` | PKI Consortium working groups |
+| `…64279.2.1` | `cryptomodule(1)`; `PKIC_CMWG_ROOT` (oids.py) | Crypto Module WG root, assigned by the PKI Consortium |
+| `…64279.2.1.1` | `id-packem` | PACKeM root |
+| `…64279.2.1.1.0` | `id-packem-mod` | ASN.1 module arc |
+| `…64279.2.1.1.0.1` | `id-mod-packem-2026` | PACKeM ASN.1 module |
+| `…64279.2.1.1.1` | `id-packem-ct` | CMS content-type arc (reserved, none allocated yet) |
+| `…64279.2.1.1.2` | `id-packem-aa` | Attribute arc |
+| `…64279.2.1.1.2.1` | `id-aa-packem-evidence` | Attribute carrying the key-attestation Evidence |
+| `…64279.2.1.1.3` | `id-packem-claim` | Arc for migration-specific Evidence claims (reserved, see §2.3) |
+| `…64279.2.1.1.4` | `id-packem-alg` | Algorithm identifier arc (reserved) |
 
 ### 3.2 Key-attestation draft OIDs (draft placeholders)
 
@@ -256,7 +257,7 @@ Freshness and destination intent rely on the nonce.
 | KEM (wrapping key) | **ML-KEM-1024** | RFC 9935 / 9936 | 2.16.840.1.101.3.4.4.3 |
 | KDF | HKDF-SHA512 (2026-11-13; was HKDF-SHA256) | RFC 8619; RFC 9936 MUST-supports SHA-256, MAY others | 1.2.840.113549.1.9.16.3.30 |
 | Key wrap | AES-256 key wrap, `kekLength` 32 (RFC 9936 MUST for ML-KEM-1024) | RFC 3565 | 2.16.840.1.101.3.4.1.45 |
-| Migrated key | **ML-DSA-44** (`OneAsymmetricKey`, seed format) | RFC 9881 | 2.16.840.1.101.3.4.3.17 |
+| Migrating Key | **ML-DSA-44** (`OneAsymmetricKey`, seed format) | RFC 9881 | 2.16.840.1.101.3.4.3.17 |
 | AK / Evidence signature | **ML-DSA-87** (pure, empty context) | RFC 9881 / FIPS 204 | 2.16.840.1.101.3.4.3.19 |
 
 Design rules that follow:
@@ -268,7 +269,7 @@ Design rules that follow:
   Nothing outside the KEM registry should assume ML-KEM. KEMRecipientInfo
   already carries the KEM OID, so composite KEMs slot in without changing the
   artifact structure.
-- **Key agility.** The migrated key can be **any private key**. The artifact
+- **Key agility.** The Migrating Key can be **any private key**. The artifact
   and verifier must handle `OneAsymmetricKey` generically: get the public key
   from the private key through a per-algorithm registry, and compare its SPKI
   DER with the Evidence `spki` claim. ML-DSA-44 is only the PoC instance.
@@ -284,7 +285,7 @@ Claims the user asked for:
 | platform | `fipsver` | UTF8String | e.g. "FIPS 140-3" |
 | platform | `fipslevel` | INTEGER | |
 | platform | `fipsmodule` | UTF8String | |
-| key | `spki` | SubjectPublicKeyInfo | SPKI of the migrated key. This is the **binding** to the payload (§4.2) |
+| key | `spki` | SubjectPublicKeyInfo | SPKI of the Migrating Key. This is the **binding** to the payload (§4.2) |
 | key | `purpose` | KeyPurposes | exactly one purpose: **`sign`** (`id-evidence-key-capability-sign`) |
 
 Claims the draft makes mandatory, so they are added as well:
@@ -374,8 +375,8 @@ Consequences for the design:
    - the RFC 5958 `OneAsymmetricKey.attributes` (stays with the key, and is
      confidential when enveloped);
    - EnvelopedData `unprotectedAttrs` (Evidence is already signed by the AK).
-4. ~~Attribute OID~~: **decided.** PACKeM defines its own OIDs from a
-   fictitious arc (§3.1). The Evidence attribute is `id-aa-packem-evidence`.
+4. ~~Attribute OID~~: **decided.** PACKeM defines its own OIDs, now under
+   the PKI Consortium CM WG arc (§3.1). The Evidence attribute is `id-aa-packem-evidence`.
    ~~Attribute value~~: **decided.** The value is the bare `Evidence` structure.
 5. ~~Recipient mechanisms~~: **decided.** ML-KEM-1024 through KEMRecipientInfo
    for the PoC. Composite KEMs come later (§4.4).
@@ -547,6 +548,9 @@ Verifier semantics:
 | 2026-11-25 | **`UUID_Kek` renamed `UUID_KEK`** (user), matching Evidence(KEK) and Nonce_KEK. Updated in the spec (Terminology, figure, flow, Evidence(KEK), Ingestion, IngestPACKeM), the PlantUML source `packem_overview.txt`, this plan, the `kek-evidence --kek-id` CLI help and a comment in `profile.py`. `packem_overview.png` still shows the old name until it is regenerated with plantuml. |
 | 2026-11-25 | **Security Considerations "Timestamps in Evidence"** (#timestamps, after Freshness; user): a `timestamp` claim in Evidence(KEK) or Evidence(Key) cannot guarantee the time of generation because HSM clocks drift; refers to draft-ietf-rats-pkix-key-attestation §9.6 "Timestamps and HSMs"; verifiers should not rely on it for freshness (nonces do that). No new BCP 14 requirement, no code change. Noted: draft §9.6 also says the HSM clock SHOULD NOT be relied on to enforce expiry, while §5.2.5 lets a device enforce expiry with it; PACKeM's Derivation section requires the Target HSM to carry `expiry` over. |
 | 2026-11-25 | **Expiry: carried over, enforcement left to the HSM** (user). Derivation of Key Attributes: the Target HSM MUST carry `expiry` over and MUST NOT record a later one (rounded down for coarser attributes such as CKA_END_DATE); whether and how it enforces the expiry, including refusing an already-expired key, is left to the HSM (refers to draft §9.6 on clock drift). This removes the former "a Target HSM SHOULD NOT ingest a key whose expiry has already passed". "Aspects Left to the Vendor" lists expiry enforcement. The verifier's `Policy.reject_expired` (default true, CLI `--allow-expired`) is unchanged: it is a policy of the party running the verifier, with the verifier's own clock, not a format rule. |
+| 2026-11-27 | **"Migrated Key" renamed "Migrating Key"** (user). Spec: the remaining "Migrated Key" and "migrated key" occurrences (Terminology, Format, Encrypted Content, Abstract/Introduction, Overview). Code: report heading "Migrating key:", error and policy messages, CLI help, docstrings and comments; `examples.Examples.migrated_key` → `migrating_key`; tests renamed and their `match=` strings updated; the two example verification reports edited by hand to the new heading. Also `docs/pkic_cm/threats.txt` and the PlantUML source (`packem_overview.png` is stale until regenerated). Example files renamed the same day (user): `migrated-key.key` → `migrating-key.key`, `migrated-key.spki.pem` → `migrating-key.spki.pem` (git mv, content unchanged; spec `{::include}`, `examples.py` file map and README table, examples README, `tests/test_cli.py`). Kept on purpose: the seed label `source/migrated-key` (changing it would change the example key); history entries in this log. 76 tests pass; `test_oids.py::test_packem_oids_are_under_fictitious_arc` fails, unrelated and already failing at HEAD (`oids.FICTITIOUS_ROOT` does not exist). |
+| 2026-11-27 | **PACKeM OIDs moved to the PKI Consortium CM WG arc** (user): `oids.FICTITIOUS_ROOT` (`1.3.6.1.4.1.32473`, RFC 5612) replaced by `oids.PKIC_CMWG_ROOT` = `1.3.6.1.4.1.64279.2.1` (PKI Consortium PEN 64279, CM WG arc); `id-packem` = `1.3.6.1.4.1.64279.2.1.1`, sub-arcs unchanged (§3.1). ASN.1 arc names (user): `pkic(64279) workgroups(2) cryptomodule(1)`. Spec: IANA Considerations (no IANA actions; arc described; the editor's note now only covers the Evidence draft's placeholder OIDs), ASN.1 module identifiers, RFC 5612 reference removed. Code: oids.py docstring/comments; `test_packem_oids_are_under_pkic_cmwg_arc`. CLAUDE.md updated. Examples regenerated (the PACKeM message carries `id-aa-packem-evidence`). |
+| 2026-11-27 | **IANA Considerations section removed from the spec** (user). Its content (no IANA actions; the PKI Consortium CM WG arc; the editor's note that the Evidence draft's OIDs, arc 1.3.6.1.5.5.999 and `id-kp` 999, are placeholders) is no longer in the spec; the arc is still visible in the ASN.1 module. |
 | 2026-11-07 | **The spec is not IETF work** (user): it is a contribution of the PKI Consortium Crypto Module WG (CM WG); the IETF tools are only used to render it. Front matter: `ipr: none` (removes the IETF Status of This Memo and IETF Trust copyright boilerplate; verified with xml2rfc 3.35.0), `workgroup: PKI Consortium CM WG`, and a `note_Copyright_Notice`: copyright held by the document authors. `category: std` (Standards Track) is kept: confirmed as the correct category by the user. |
 | 2026-11-06 | **New PACKeM OIDs** are created for this effort. For the PoC they are allocated from a fictitious arc, `1.3.6.1.4.1.32473.1` (RFC 5612 documentation PEN). See §3.1. |
 

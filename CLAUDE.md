@@ -23,8 +23,9 @@ verifies and reports any valid PACKeM message.
     `--spec` only checks that every included file exists). Render the spec from `docs/packem/`.
 - Keep the spec, the verifier's format rules (`artifact.check_packem_framing`, `profile.examine`) and
   the tests consistent. A MUST in the spec must be enforced by the verifier.
-- All OIDs live in `src/packem/oids.py`. New PACKeM OIDs come from the fictitious PoC arc
-  `1.3.6.1.4.1.32473.1` (RFC 5612 documentation PEN). Record each allocation in `docs/PLAN.md` §3.1.
+- All OIDs live in `src/packem/oids.py`. New PACKeM OIDs come from `id-packem`
+  `1.3.6.1.4.1.64279.2.1.1`, under the CM WG arc `1.3.6.1.4.1.64279.2.1` assigned by the PKI Consortium
+  (PEN 64279). Record each allocation in `docs/PLAN.md` §3.1.
 - asn1crypto pitfalls (see PLAN §8):
   - no EXPLICIT tags on `core.Any`;
   - use `asn1.inner_der()` for tagged children;

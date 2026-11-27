@@ -109,7 +109,7 @@ def _device_bound_text(value) -> str:
     if value is True:
         return "true (KEK bound to the TargetHSM)"
     state = "false" if value is False else "absent"
-    return f"{state} (WARNING: the KEK, and so the migrated key, could leave the TargetHSM)"
+    return f"{state} (WARNING: the KEK, and so the migrating key, could leave the TargetHSM)"
 
 
 def cmd_verify_kek(a) -> int:
@@ -147,7 +147,7 @@ def cmd_generate(a) -> int:
                       "the TargetHSM cannot be identified", file=sys.stderr)
             if info.device_bound is not True:
                 print("warning: Evidence(KEK) does not report the KEK as device-bound; "
-                      "the migrated key could leave the TargetHSM with the KEK", file=sys.stderr)
+                      "the migrating key could leave the TargetHSM with the KEK", file=sys.stderr)
             recipient = info.recipient
         else:
             print("warning: Evidence(KEK) not verified (no --kek-trust-anchor); "
@@ -319,8 +319,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="policy: minimum EAL level of cceallevel, 1-7 (implies ccboot=true)")
     s.add_argument("--allow-purpose", action="append", help="policy: allowed key purpose (repeatable)")
     s.add_argument("--allow-expired", action="store_true",
-                   help="policy: accept a Migrated Key whose expiry claim has passed")
-    s.add_argument("--expect-key", help="policy: public key (SPKI PEM/DER) of the expected Migrated Key")
+                   help="policy: accept a Migrating Key whose expiry claim has passed")
+    s.add_argument("--expect-key", help="policy: public key (SPKI PEM/DER) of the expected Migrating Key")
     s.add_argument("--expect-platform", action="append", metavar="NAME=VALUE",
                    help="policy: expected Source HSM platform claim, e.g. hwserial=SRC-0001 (repeatable)")
     s.add_argument("--mldsa87-only", action="store_true", help="policy: accept only ML-DSA-87 Evidence signatures")

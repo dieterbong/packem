@@ -26,7 +26,7 @@ def test_examples_set_reproduces(tmp_path, capsys):
     assert main(["verify", str(d / "packem.pem"), "--trust-anchor", str(d / "source-root-ca.crt"),
                  "--kek-key", str(d / "kek.key"), "--out-key", str(out_key)]) == 0
     assert "VALID (decrypted, key binding verified)" in capsys.readouterr().out
-    assert out_key.read_bytes() == (d / "migrated-key.key").read_bytes()
+    assert out_key.read_bytes() == (d / "migrating-key.key").read_bytes()
 
 
 def test_manual_flow(tmp_path, capsys):
@@ -39,7 +39,7 @@ def test_manual_flow(tmp_path, capsys):
                  "--out", str(tmp_path / "kek2-evidence.pem")]) == 0
     # SourceHSM: generate, verifying Evidence(KEK) itself
     msg = tmp_path / "m.pem"
-    assert main(["generate", "--key", str(d / "migrated-key.key"), "--key-id", "k-1",
+    assert main(["generate", "--key", str(d / "migrating-key.key"), "--key-id", "k-1",
                  "--recipient-evidence", str(tmp_path / "kek2-evidence.pem"),
                  "--kek-trust-anchor", str(d / "target-root-ca.crt"), "--require-device-bound",
                  "--ak-key", str(d / "source-ak.key"), "--ak-cert", str(d / "source-ak.crt"),
@@ -50,7 +50,7 @@ def test_manual_flow(tmp_path, capsys):
     assert main(["verify", str(msg), "--trust-anchor", str(d / "source-root-ca.crt"),
                  "--kek-key", str(tmp_path / "kek2.key"), "--nonce", "00112233", "--min-fips-level", "3",
                  "--min-cc-eal", "4", "--cc-scheme", "CCRA:2022", "--require-cc-boot",
-                 "--expect-key", str(d / "migrated-key.spki.pem"), "--expect-platform", "hwserial=SRC-0001",
+                 "--expect-key", str(d / "migrating-key.spki.pem"), "--expect-platform", "hwserial=SRC-0001",
                  "--expect-platform", "fipslevel=3",
                  "--allow-purpose", "sign", "--mldsa87-only"]) == 0
     # wrong nonce -> invalid, exit 1

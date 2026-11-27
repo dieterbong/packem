@@ -66,7 +66,6 @@ normative:
     date: 2024-08
 
 informative:
-  RFC5612:
   RFC7468:
   RFC7942:
   RFC9334:
@@ -99,7 +98,7 @@ vendor. A PACKeM message is a Cryptographic Message Syntax (CMS)
 AuthEnvelopedData that carries the private key, as a PKCS #8 OneAsymmetricKey,
 encrypted to a key-encryption key (KEK) of the target HSM using a Key
 Encapsulation Mechanism (KEM). The message also carries attestation Evidence
-describing the migrated key and the source HSM, as an authenticated but
+describing the migrating key and the source HSM, as an authenticated but
 unencrypted attribute. The importing side can therefore inspect and appraise
 the Evidence before decryption, and the target HSM can derive the attributes of
 the imported key from it.
@@ -130,7 +129,7 @@ vendor-neutral message that:
   profile ({{algorithms}}); the Minimal PACKeM Profile uses the post-quantum
   ML-KEM {{FIPS203}} {{RFC9936}};
 * carries Evidence in the format of {{I-D.ietf-rats-pkix-key-attestation}}.
-  This Evidence, Evidence(Key), describes the migrated key (public key, purposes,
+  This Evidence, Evidence(Key), describes the migrating key (public key, purposes,
   protection attributes) and the source platform (serial number, claims
   about compliance). It is signed by an attestation key of the source HSM;
 * binds Evidence(Key) to the encrypted key, while leaving it readable
@@ -162,7 +161,7 @@ Source HSM:
 : The HSM holding the key to be migrated. It is the Attester for Evidence(Key).
 
 Target HSM:
-: The HSM receiving the migrated key. It is the Attester for Evidence(KEK).
+: The HSM receiving the Migrating Key. It is the Attester for Evidence(KEK).
 
 Exporting Operator:
 : The party operating the Source HSM.
@@ -182,7 +181,7 @@ Evidence(KEK):
 : Evidence produced by the Target HSM describing the KEK.
 
 Evidence(Key):
-: Evidence produced by the Source HSM describing the Migrated Key.
+: Evidence produced by the Source HSM describing the Migrating Key.
 
 PACKeM message:
 : The CMS structure defined in {{format}}. Written PACKeM(Key, Evidence(Key))
@@ -198,10 +197,10 @@ Claims about compliance:
   which a Verifier has to confirm with available endorsements.
 
 UUID_KeyS:
-: The identifier of the Migrated Key on the Source HSM.
+: The identifier of the Migrating Key on the Source HSM.
 
 UUID_KeyT:
-: The identifier of the Migrated Key on the Target HSM, assigned at ingestion.
+: The identifier of the Migrating Key on the Target HSM, assigned at ingestion.
 
 UUID_KEK:
 : The identifier of the KEK located on the Target HSM.
@@ -282,11 +281,11 @@ they are not used, steps 1 to 6 proceed without them.
    the key designated by UUID_KeyS, giving it Evidence(KEK) and Nonce_Key.
    The Source HSM:
    a. generates Evidence(Key), which reports Nonce_Key;
-   b. formats the key as PKCS #8;
+   b. formats the key as PKCS #8 and encrypts it;
    c. produces the PACKeM message ({{generation}}).
 7. The PACKeM message is conveyed to the Importing Operator. Because
    Evidence(Key) is not encrypted, the Importing Operator can appraise the
-   migrated key before ingesting it ({{inspection}}).
+   Migrating Key before ingesting it ({{inspection}}).
 8. The Importing Operator submits the message to the Target HSM along with
    UUID_KEK. The Target HSM:
    a. decrypts the key;
@@ -338,10 +337,10 @@ A PACKeM message:
 * MUST contain exactly one `RecipientInfo`, which MUST be an
   `OtherRecipientInfo` with `oriType` `id-ori-kem` carrying a
   `KEMRecipientInfo` ({{recipient}}).
-* MUST carry the Migrated Key as described in {{content}}.
+* MUST carry the Migrating Key as described in {{content}}.
 * MUST use the algorithms of one algorithm profile ({{algorithms}}).
 * MUST include `authAttrs` as described in {{auth-attrs}}.
-* SHOULD NOT include `unauthAttrs`. A recipient MUST ignore `unauthAttrs`.
+* SHOULD NOT include `unauthAttrs`. A recipient MAY ignore `unauthAttrs`.
 
 The message is DER encoded. When a textual representation is needed, the PEM
 encoding of {{RFC7468}} with the label "CMS" is used.
@@ -351,10 +350,11 @@ encoding of {{RFC7468}} with the label "CMS" is used.
 The `authEncryptedContentInfo.contentType` MUST be `id-ct-privateKeyInfo`
 {{RFC9939}}. The plaintext of `encryptedContent` is the DER encoding of a
 `OneAsymmetricKey` {{RFC5958}} (also known as `PrivateKeyInfo`) holding the
-Migrated Key.
+Migrating Key.
 
 The private key format inside `OneAsymmetricKey` is the one defined for the
-algorithm of the Migrated Key.
+algorithm of the Migrating Key, be it from an approved standard (e.g.,
+RFC 9935), or a bilateral agreement between the Source and Target HSMs.
 
 `OneAsymmetricKey.attributes` MAY be present. They are confidential and are
 not used for attribute derivation; Evidence(Key) is authoritative
@@ -637,13 +637,13 @@ steps as part of IngestPACKeM ({{ingest-packem}}):
    decrypts `encryptedContent` with the content-encryption algorithm, using
    the AAD computed from the received `authAttrs` ({{aad-computation}}). If
    authentication fails, the message MUST be rejected.
-3. Parses the `OneAsymmetricKey`, computes the corresponding public key, and
+3. Parses the `OneAsymmetricKey`, obtains the corresponding public key, and
    compares its DER-encoded SubjectPublicKeyInfo with the `spki` claim of the
    Evidence(Key) key element. If they differ, the message MUST be rejected.
 4. Derives the attributes of the new key from Evidence(Key) ({{derivation}}).
 5. Creates the key from the decrypted value and the derived attributes, and
    assigns it a new identifier, UUID_KeyT. That identifier is unique within
-   the Target HSM and independent of UUID_KeyS. The Target HSM MUST NOT use
+   the Target HSM and independent of UUID_KeyS. The Target HSM SHOULD NOT use
    the `identifier` claim of Evidence(Key) as the identifier of the new key.
    It MAY record the claim as provenance information.
 
@@ -679,7 +679,6 @@ A capability that is not listed in `purpose` MUST NOT be enabled on the
 imported key. Furthermore:
 
 * `CKA_LOCAL` is false, because the key was not generated on the Target HSM;
-* `CKA_NEVER_EXTRACTABLE` is false, because the key has been extracted;
 * the protection of the imported key MUST NOT be less restrictive than
   reported in Evidence(Key): if `sensitive` is reported true, the imported key
   MUST be sensitive (`CKA_SENSITIVE` true), and if `extractable` is reported
@@ -695,12 +694,18 @@ imported key. Furthermore:
   including whether it refuses to ingest a key whose expiry has already
   passed, is left to the HSM ({{vendor-aspects}}). Enforcing an expiry
   depends on the HSM's clock, which can drift
-  ({{Section 9.6 of I-D.ietf-rats-pkix-key-attestation}}).
+  ({{Section 9.6 of I-D.ietf-rats-pkix-key-attestation}});
+* other purposes and attributes can be transferred using this method.
 
 Editor's note: how a key that can be migrated, but only under strict
 conditions, should be described in Evidence(Key) is an open issue. The
 existing PKCS #11-derived claims cannot distinguish such a key from a freely
 exportable one.
+
+Editor's note: the key purpose ASSIGNED must be supported by the PACKeM
+protocol. At time of writing, the authors are not certain as whether this
+will be supported natively by the Evidence specification or it will
+become a PACKeM extension to the Evidence format.
 
 ## Computation of the AAD from authAttrs {#aad-computation}
 
@@ -1070,21 +1075,7 @@ An Exporting Operator SHOULD accept for Evidence(KEK) only signature
 algorithms with a security strength at least that of the Migrating Key. Each
 additional algorithm profile needs a similar analysis.
 
-# IANA Considerations
-
-This document requires an object identifier for the `id-aa-packem-evidence`
-attribute and for the ASN.1 module.
-
-Editor's note: for the proof of concept, these object identifiers are taken
-from a fictitious arc under the IANA Private Enterprise Number 32473, which
-{{RFC5612}} reserves for documentation (1.3.6.1.4.1.32473.1). They MUST NOT be
-used in production and will be replaced by registered values. The object
-identifiers of {{I-D.ietf-rats-pkix-key-attestation}} are likewise placeholders
-(arc 1.3.6.1.5.5.999 and `id-kp` 999) until IANA assigns them.
-
 # Implementation Status
-
-This section is to be removed before publication, following {{RFC7942}}.
 
 A Python reference implementation accompanies this document. It generates
 Evidence(KEK), Evidence(Key) and PACKeM messages, produced the examples in
@@ -1098,6 +1089,8 @@ Interoperability note: OpenSSL 3.5.5 decodes the `AuthEnvelopedData`
 It therefore cannot parse PACKeM messages, or any `AuthEnvelopedData` carrying
 authenticated attributes.
 
+Editor's note: This section is to be removed before publication.
+
 --- back
 
 # ASN.1 Module {#asn1-module}
@@ -1105,9 +1098,10 @@ authenticated attributes.
 ~~~ asn1
 PACKeM-2026
   { iso(1) identified-organization(3) dod(6) internet(1)
-    private(4) enterprise(1) 32473 packem(1) mod(0)
+    private(4) enterprise(1) pkic(64279) workgroups(2) cryptomodule(1)
+    packem(1) mod(0)
     id-mod-packem-2026(1) }
-  -- FICTITIOUS arc for the proof of concept (RFC 5612)
+  -- PKI Consortium (PEN 64279), Crypto Module WG arc
 
 DEFINITIONS IMPLICIT TAGS ::=
 BEGIN
@@ -1129,7 +1123,8 @@ IMPORTS
 
 id-packem OBJECT IDENTIFIER ::=
   { iso(1) identified-organization(3) dod(6) internet(1)
-    private(4) enterprise(1) 32473 1 }
+    private(4) enterprise(1) pkic(64279) workgroups(2) cryptomodule(1)
+    packem(1) }
 
 id-packem-mod   OBJECT IDENTIFIER ::= { id-packem 0 }
 id-packem-ct    OBJECT IDENTIFIER ::= { id-packem 1 }  -- reserved
@@ -1200,7 +1195,7 @@ Provided so that the PACKeM example can be decrypted:
 The ML-DSA-44 private key that is migrating:
 
 ~~~
-{::include examples/migrated-key.key}
+{::include examples/migrating-key.key}
 ~~~
 
 ## PACKeM Message

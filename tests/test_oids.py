@@ -21,11 +21,12 @@ def test_oids_encode_as_der():
         assert ObjectIdentifier.load(der).dotted == oid
 
 
-def test_packem_oids_are_under_fictitious_arc():
+def test_packem_oids_are_under_pkic_cmwg_arc():
+    assert oids.PKIC_CMWG_ROOT == "1.3.6.1.4.1.64279.2.1"
     packem = {k: v for k, v in vars(oids).items() if k.startswith("ID_") and "PACKEM" in k}
     assert packem
     for v in packem.values():
-        assert v.startswith(oids.FICTITIOUS_ROOT + ".")
+        assert v.startswith(oids.PKIC_CMWG_ROOT + ".")
 
 
 def test_draft_placeholders_match_appendix_examples():

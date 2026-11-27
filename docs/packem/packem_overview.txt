@@ -24,8 +24,8 @@ ImportingOperator->ExportingOperator: Evidence(KEK), Nonce_Key
 ExportingOperator->ExportingOperator: Verify Evidence(KEK)
 
 ExportingOperator->SourceHSM: GeneratePACKeM(UUID_KeyS, Evidence(KEK), Nonce_Key)
-SourceHSM->SourceHSM: Generate Evidence on migrated key (UUID_KeyS, Nonce_Key)
-SourceHSM->SourceHSM: Format value of migrated key using PKCS#8
+SourceHSM->SourceHSM: Generate Evidence on migrating key (UUID_KeyS, Nonce_Key)
+SourceHSM->SourceHSM: Format value of migrating key using PKCS#8
 SourceHSM->SourceHSM: Encrypt Evidence+Key to PACKeM(Key,Evidence(Key))
 SourceHSM-->ExportingOperator: PACKeM(Key,Evidence(Key))
 
@@ -33,7 +33,7 @@ ExportingOperator->ImportingOperator: PACKeM(Key,Evidence(Key))
 
 note right
    At this point, the importing operator can
-   verify the nature of the migrated key
+   verify the nature of the migrating key
    since it is possible to extract the
    Evidence(Key) from the PACKeM(...).
 end note

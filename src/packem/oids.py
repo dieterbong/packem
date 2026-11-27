@@ -9,10 +9,9 @@ Three groups:
 2. Key-attestation draft OIDs (draft-ietf-rats-pkix-key-attestation). The draft
    leaves them TBD; we use the placeholder values found in the draft's own
    Appendix A examples so the draft's test vectors parse unchanged.
-3. PACKeM OIDs: new OIDs created for this effort. For the proof of concept they
-   are allocated from a FICTITIOUS arc rooted at IANA Private Enterprise Number
-   32473, which RFC 5612 reserves for use in documentation and examples. They
-   MUST NOT be used in production.
+3. PACKeM OIDs: new OIDs created for this effort, allocated under the arc
+   1.3.6.1.4.1.64279.2.1 that the PKI Consortium (IANA Private Enterprise
+   Number 64279) assigned to its Crypto Module Working Group (CM WG).
 """
 
 # --------------------------------------------------------------------------
@@ -119,12 +118,11 @@ ID_EVIDENCE_KEY_CAPABILITY_BY_NAME = {
 }
 
 # --------------------------------------------------------------------------
-# 3. PACKeM OIDs — FICTITIOUS arc (proof of concept only)
+# 3. PACKeM OIDs — PKI Consortium CM WG arc
 # --------------------------------------------------------------------------
 
-# 1.3.6.1.4.1.32473 = IANA PEN reserved for documentation (RFC 5612).
-# 1.3.6.1.4.1.64279 = IANA PEN reserved for PKI Consortium
-# 1.3.6.1.4.1.64279.2.1 = CM Working Group root issued by PKI Consortium 
+# 1.3.6.1.4.1.64279 = pkic(64279): IANA PEN assigned to the PKI Consortium
+# 1.3.6.1.4.1.64279.2.1 = pkic(64279) workgroups(2) cryptomodule(1): CM Working Group root
 PKIC_CMWG_ROOT = "1.3.6.1.4.1.64279.2.1"
 
 ID_PACKEM = f"{PKIC_CMWG_ROOT}.1"
