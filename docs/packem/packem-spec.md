@@ -31,7 +31,7 @@ author:
     email: zsolt.rozsahegyi@i4p.com
  -
     fullname: Dieter Bong
-    organization: Utimaco
+    organization: Utimaco IS GmbH
     email: Dieter.Bong@utimaco.com
 
 normative:
