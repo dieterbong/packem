@@ -92,10 +92,10 @@ informative:
 
 --- abstract
 
-This document specifies PACKeM, a message format for migrating a private key
+This document specifies PACKeM, a message format for migrating a sensitive key
 from one Hardware Security Module (HSM) to another, possibly from a different
 vendor. A PACKeM message is a Cryptographic Message Syntax (CMS)
-AuthEnvelopedData that carries the private key, as a PKCS #8 OneAsymmetricKey,
+AuthEnvelopedData that carries the sensitive key, as a PKCS #8 OneAsymmetricKey,
 encrypted to a key-encryption key (KEK) of the target HSM using a Key
 Encapsulation Mechanism (KEM). The message also carries attestation Evidence
 describing the migrating key and the source HSM, as an authenticated but
@@ -113,7 +113,7 @@ reserved.
 # Introduction
 
 Organizations operating Hardware Security Modules (HSMs) occasionally need to
-migrate a private key from one HSM to another in a variety of scenarios such
+migrate a sensitive key from one HSM to another in a variety of scenarios such
 as the refreshing of hardware, changing to another HSM vendor, performing
 disaster recovery, or during the consolidation of clusters. Today these
 migrations rely on vendor-specific backup formats that only work when
@@ -122,7 +122,7 @@ migrating between devices from the same vendor, or on manual key ceremonies.
 PACKeM (Platform-Agnostic Cryptographic Key Migration) defines a single,
 vendor-neutral message that:
 
-* carries the private key in the standard PKCS #8 `OneAsymmetricKey`
+* carries the sensitive key in the standard PKCS #8 `OneAsymmetricKey`
   structure {{RFC5958}} using the content type assigned by {{RFC9939}};
 * protects the key with a Key Encapsulation Mechanism (KEM) through the CMS
   `KEMRecipientInfo` {{RFC9629}}. The algorithms are those of an algorithm
@@ -169,8 +169,13 @@ Exporting Operator:
 Importing Operator:
 : The party operating the Target HSM.
 
+Sensitive Key:
+: A key whose value must remain confidential, and which an HSM protects
+  accordingly. In this specification, a sensitive key is the private key of
+  an asymmetric key pair.
+
 Migrating Key:
-: The private key transferred by a PACKeM message.
+: The sensitive key transferred by a PACKeM message.
 
 KEK:
 : Key-encryption key. In PACKeM this is a KEM key pair generated inside the
@@ -749,7 +754,7 @@ from the algorithm identifiers that the message carries, and rejects a
 message that does not match a profile it supports. Which profiles the parties
 use is a policy decision between them.
 
-The Migrating Key is not part of the algorithm profile. It can be a private key
+The Migrating Key is not part of the algorithm profile. It can be a sensitive key
 of any algorithm with a `OneAsymmetricKey` encoding {{RFC5958}}.
 
 The security strength of an algorithm profile is the lowest security strength,
@@ -891,7 +896,7 @@ message.
 Proof of origin comes from the attestation key's signature on Evidence(Key).
 Binding the decrypted key to that Evidence comes from the `spki` comparison
 in step 3 of {{ingestion}}. Without that comparison, an attacker could combine
-a genuine Evidence(Key), copied from another message, with a private key of
+a genuine Evidence(Key), copied from another message, with a sensitive key of
 its own choosing, encrypted to the KEK. The comparison is therefore
 mandatory.
 

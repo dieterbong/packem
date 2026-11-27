@@ -2,7 +2,7 @@
 
 Platform-Agnostic Cryptographic Key Migration. **The primary goal is the format specification,
 `docs/packem/packem-spec.md`.** A PACKeM message is an AuthEnvelopedData (RFC 5083) carrying a
-private key (RFC 9939 `id-ct-privateKeyInfo`), encrypted to an attested ML-KEM KEK of the target
+sensitive key, in this version a private key (RFC 9939 `id-ct-privateKeyInfo`), encrypted to an attested ML-KEM KEK of the target
 HSM. Evidence(Key) (draft-ietf-rats-pkix-key-attestation) is a visible, AEAD-bound `authAttrs`
 attribute. The usage context is the user's diagram, `docs/packem/packem_overview.txt`.
 

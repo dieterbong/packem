@@ -283,7 +283,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(func=cmd_verify_kek)
 
     s = sub.add_parser("generate", help="(SourceHSM) build a PACKeM message")
-    s.add_argument("--key", required=True, help="private key to migrate (PKCS#8 PEM/DER)")
+    s.add_argument("--key", required=True, help="sensitive key to migrate: a private key (PKCS#8 PEM/DER)")
     s.add_argument("--key-id", required=True, help="key identifier claim (UUID_KeyS)")
     s.add_argument("--purpose", action="append", help="key purpose (repeatable; default: sign)")
     s.add_argument("--key-claims", help="JSON with extra key claims, e.g. {\"sensitive\": true}")
@@ -325,7 +325,7 @@ def build_parser() -> argparse.ArgumentParser:
                    help="policy: expected Source HSM platform claim, e.g. hwserial=SRC-0001 (repeatable)")
     s.add_argument("--mldsa87-only", action="store_true", help="policy: accept only ML-DSA-87 Evidence signatures")
     s.add_argument("--at", help="validation time (ISO 8601), default now")
-    s.add_argument("--out-key", help="write the decrypted private key (PKCS#8 PEM) here")
+    s.add_argument("--out-key", help="write the decrypted sensitive key (PKCS#8 PEM) here")
     s.set_defaults(func=cmd_verify)
 
     s = sub.add_parser("dump", help="pretty-print a PACKeM message or an Evidence file")

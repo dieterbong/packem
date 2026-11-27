@@ -457,7 +457,7 @@ def examine(
         step = "key binding"
         if keys.spki_from_pkcs8(r.one_asymmetric_key) != r.key_spki:
             r.one_asymmetric_key = None
-            raise BindingError("decrypted private key does not match the attested key spki")
+            raise BindingError("decrypted sensitive key does not match the attested key spki")
         r._ok(step, "public key of decrypted key == Evidence(Key) spki")
     except PackemError as e:
         r.error = e
