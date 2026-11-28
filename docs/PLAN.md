@@ -584,6 +584,7 @@ Verifier semantics:
 | 2026-11-27 | **Spec ↔ verifier audit** (35 BCP 14 paragraphs checked against `artifact.check_packem_framing`, `profile.examine`, `profile.verify_kek_evidence`, `evidence.verify_evidence`). Gaps fixed: (1) Evidence(KEK) `sensitive`, if present, MUST be true: now rejected when false; (2) Evidence(KEK) `identifier`, if present, MUST be UUID_KEK: `verify_kek_evidence(expected_identifier=)`, CLI `verify-kek --kek-id`, `generate --kek-id`; (3) Evidence(Key) `identifier`, if present, MUST be UUID_KeyS: `Policy.expected_key_identifier`, CLI `verify --expect-key-id` (both identifiers are checkable only against a known value); (4) Ingestion step 1, `rid` designates the KEK: `examine` rejects a mismatched rid before decrypting (with a KEK private key; not with a decapsulate callback). Also `generate --kek-nonce` (Source CM checks Nonce_KEK). Drift fixed: derived attribute `expiry (enforced)` → `expiry (carried over)` (example reports edited by hand). Not changed, pending the user: `Policy.reject_expired` defaults to true although the spec now leaves expiry enforcement to the CM and policy is otherwise opt-in; `CKA_NEVER_EXTRACTABLE=false` is still derived although the spec no longer lists it; `ukm` SHOULD be absent is not reported. 80 tests pass. |
 | 2026-11-27 | **Audit follow-ups** (user). (1) Expired-key rejection is opt-in: `Policy.reject_expired` defaults to false; CLI `verify --reject-expired` replaces `--allow-expired` (the spec leaves expiry enforcement to the CM). (2) `CKA_NEVER_EXTRACTABLE` is no longer derived or reported: it has different meanings in different CMs, so PACKeM does not deal with it (spec already silent). Example reports edited by hand (the default-policy line "policy: not expired" and the CKA_NEVER_EXTRACTABLE line removed). `ukm`: see the next entry. |
 | 2026-11-27 | **`ukm` reported, rejection opt-in** (user). The spec says KEMRecipientInfo `ukm` SHOULD be absent (RFC 9629 lets implementations that do not support it stop processing; PACKeM gives it no meaning and has its own freshness through the Evidence nonces). A present `ukm` is accepted and fed to the KDF as before, but now reported: a WARNING in the structure check and a `ukm` line in the message description. `Policy.reject_ukm` / CLI `verify --reject-ukm` rejects it. `build_artifact(ukm=)` exists for tests only. The audit's open points are all closed. |
+| 2026-11-28 | **Review items A1–A3 applied** (user). A1: the Evidence section opening no longer says PACKeM places no requirement on `identifier`; it is not required or relied on, and when present designates the key on the CM that produced the Evidence. A2 (user kept SHOULD NOT): Terminology, Overview step 8 and Ingestion step 5 now say UUID_KeyT is assigned independently of UUID_KeyS, and the values are unrelated unless the Target CM reuses UUID_KeyS. A3: the `id-aa-packem-evidence` attribute has Evidence(Key) as its value (not "a value containing"). No code change (the verifier never assigns UUID_KeyT). |
 | 2026-11-07 | **The spec is not IETF work** (user): it is a contribution of the PKI Consortium Crypto Module WG (CM WG); the IETF tools are only used to render it. Front matter: `ipr: none` (removes the IETF Status of This Memo and IETF Trust copyright boilerplate; verified with xml2rfc 3.35.0), `workgroup: PKI Consortium CM WG`, and a `note_Copyright_Notice`: copyright held by the document authors. `category: std` (Standards Track) is kept: confirmed as the correct category by the user. |
 | 2026-11-06 | **New PACKeM OIDs** are created for this effort. For the PoC they are allocated from a fictitious arc, `1.3.6.1.4.1.32473.1` (RFC 5612 documentation PEN). See §3.1. |
 
@@ -601,6 +602,56 @@ Verifier semantics:
 - [ ] User review of the spec, especially the proposed MUSTs (decision log 2026-11-07).
 - [ ] Open questions §6: 8 (migratable-key claims), 9 (existing write-up), 12 (Evidence(KEK) contents).
 - [x] 2026-11-27: kramdown-rfc + xml2rfc installed; the spec renders from `docs/packem/` with `kdrfc -h -t packem-spec.md`, no xml2rfc warnings.
+- [ ] **Pending: spec language and consistency review (proposed 2026-11-27, not applied).** The user liked many items
+  and will choose later. Items (A2 and E3 need a user choice):
+  - [applied 2026-11-28] A1. "Evidence Exchanged by the Parties" says PACKeM places no requirement on `identifier`, but both Evidence
+    sections now say "if present, MUST be UUID_KEK / UUID_KeyS": reword the opening (identifier not required, not
+    relied on; when present it designates the key on the CM that produced the Evidence).
+  - [applied 2026-11-28, user chose: keep SHOULD NOT and soften] A2. Ingestion step 5 is now SHOULD NOT (reuse of the identifier claim allowed), yet Terminology says UUID_KeyS and
+    UUID_KeyT "are unrelated", Overview step 8 and Ingestion say "independent". Choose: back to MUST NOT, or soften to
+    "assigned independently of UUID_KeyS".
+  - [applied 2026-11-28] A3. Authenticated Attributes: "with a value containing Evidence(Key)" contradicts "not wrapped" -> "with
+    Evidence(Key) as its value".
+  - B1. Introduction: use Source CM / Target CM / Migrating Key (abstract may stay lowercase); "source platform" too.
+  - B2. "Verifier" (RATS, 3x) vs "verifier" (8x) and "PACKeM verifier": use capitalized Verifier.
+  - B3. Generic "platform" -> CM ("the platform or CM", "another platform", "destination platform", "binds the KEK to
+    its platform"); keep "platform element/claims".
+  - B4. "the Evidence specification" (3x) -> {{I-D.ietf-rats-pkix-key-attestation}}.
+  - B5. "Relying Party" imported in Terminology but unused: remove.
+  - B6. Attacker pronoun: "of their choosing" (Substitution) -> "of its choosing" (7x "its own" elsewhere).
+  - C1. Lowercase "must" that reads as a requirement: "The Exporting Operator must ensure" (Evidence(KEK)), "must
+    rely", "must protect it" (Visibility) -> "needs to" / "need to".
+  - C2. Evidence(KEK): "MUST contain the claim `purpose`: MUST contain exactly one purpose" -> one MUST.
+  - C3. Evidence(KEK)/(Key) parallel wording: "the claim `spki`" vs "the `spki` claim"; "considerations" vs
+    "consideration"; list items ending in a mix of ";" and ".".
+  - C4. Algorithm Profiles: the two bullets "associated with a lower security strength" / "with a lower security
+    strength" -> "of lower security strength than" in both.
+  - D1. Introduction: "has no SignedData layer as the proof of origin is provided by" -> "...layer: proof of origin
+    comes from the attestation key's signature on Evidence(Key)."
+  - D2. Overall Structure: "with a contentType of ... and where the content is" -> "with the contentType
+    id-ct-authEnvelopedData and an AuthEnvelopedData as its content".
+  - D3. Encrypted Content: "be it from an approved standard (e.g., RFC 9935), or a bilateral agreement between the
+    Source and Target CMs" (RFC 9935 is ML-KEM; CMs do not agree; cite properly) -> "as defined for that algorithm,
+    for example in {{RFC9881}} for ML-DSA or {{RFC9935}} for ML-KEM, or as agreed between the parties."
+  - D4. Overview step 1: drop "This is an optional step." (repeats the sentence above the list).
+  - D5. Derivation, last bullet "other purposes and attributes can be transferred using this method." is unclear ->
+    e.g. "other claims of Evidence(Key) MAY be mapped to attributes of the imported key in the same way" (adds a MAY;
+    or keep it informative).
+  - D6. Editor's note: "not certain as whether" -> "not certain whether"; clarify "ASSIGNED" (backticks if a
+    capability name).
+  - D7. Substitution: "Nonce values agreed between the operators ({{freshness}})" -> {{evidence-nonce}}.
+  - D8. Examples: "The ML-DSA-44 private key that is migrating:" -> "The Migrating Key, an ML-DSA-44 private key:";
+    "KEK with identifier 6f1d..." -> "with UUID_KEK 6f1d...".
+  - D9. Cosmetic: double blank line after Overview step 8; stray line break in Freshness ("copies of the" /
+    "Migrating Key"); very long second line of the Abstract.
+  - E1. Move "Computation of the AAD from authAttrs" from Processing to just after "Authenticated Attributes".
+  - E2. (optional) Processing list styles differ: imperative (Verification of Evidence(KEK)), third person
+    (Generation, Ingestion), labels (Inspection): third person throughout.
+  - E3. Spelling: "favour" is the only British spelling among American ones; the user prefers "Acknowledgements".
+    Choose a convention, or leave as is.
+- [ ] Remaining to-dos to review with the user (2026-11-27 review): duplicate BCP 14 references (remove `RFC2119:` /
+  `RFC8174:` from the YAML normative list, kramdown-rfc notice); open questions §6.8, §6.12, §6.9 (probably close);
+  MUSTs proposed 2026-11-07; editor's notes (OneAsymmetricKey.attributes, migratable keys, ASSIGNED purpose).
 - [ ] Composite KEM recipients (draft-ietf-lamps-pq-composite-kem): add to `kem.KEMS`.
 - [ ] Decide whether to report the OpenSSL `authAttrs` tagging bug upstream.
 - [ ] Possible: HSM-side decapsulation hook (`open_artifact(decapsulate=...)` already exists).

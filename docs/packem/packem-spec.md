@@ -248,8 +248,8 @@ Nonce_Key:
 
 Each CM assigns its key identifiers independently, and each identifier is
 unique within the CM that assigned it. UUID_KeyS and UUID_KeyT therefore
-identify the same key material on two different CMs and are unrelated
-values.
+identify the same key material on two different CMs. They are unrelated
+values, unless the Target CM chooses to reuse UUID_KeyS ({{ingestion}}).
 
 # Overview {#overview}
 
@@ -323,8 +323,8 @@ they are not used, steps 1 to 6 proceed without them.
    * verifies the binding to Evidence(Key);
    * derives the attributes of the new key from Evidence(Key)
      ({{ingestion}});
-   * creates the key, assigns it a new identifier, UUID_KeyT, and returns
-     it. UUID_KeyT is independent of UUID_KeyS.
+   * creates the key, assigns it an identifier, UUID_KeyT, and returns it.
+     The Target CM assigns UUID_KeyT independently of UUID_KeyS.
 
 
 The functions that operators invoke on CMs (CreateKEK, RequestEvidence,
@@ -456,7 +456,8 @@ attributes, each with exactly one value:
 
 1. `contentType` ({{Section 11.1 of RFC5652}}), with the value
    `id-ct-privateKeyInfo`;
-2. `id-aa-packem-evidence` ({{evidence-attr}}), with a value containing Evidence(Key).
+2. `id-aa-packem-evidence` ({{evidence-attr}}), with Evidence(Key) as its
+   value.
 
 As required by {{RFC5083}}, `authAttrs` is DER encoded. Its encoding, with the
 SET OF tag substituted for the `[1]` IMPLICIT tag, is the additional
@@ -488,10 +489,11 @@ other structure.
 
 {{I-D.ietf-rats-pkix-key-attestation}} requires every key element to report an
 `identifier` claim, and producers of Evidence(KEK) and Evidence(Key) follow
-that rule. This specification places no requirement of its own on the
-`identifier` claim and does not depend on it: the keys are identified by their
-`spki` claim. A PACKeM verifier does not reject Evidence because a key element
-lacks an `identifier` claim.
+that rule. This specification does not require the `identifier` claim and
+does not depend on it: the keys are identified by their `spki` claim. When
+present, the claim designates the key on the CM that produced the Evidence
+({{kek-evidence}}, {{key-evidence}}). A PACKeM verifier does not reject
+Evidence because a key element lacks an `identifier` claim.
 
 ## Evidence(KEK) {#kek-evidence}
 
@@ -675,10 +677,10 @@ steps as part of IngestPACKeM ({{ingest-packem}}):
    Evidence(Key) key element. If they differ, the message MUST be rejected.
 4. Derives the attributes of the new key from Evidence(Key) ({{derivation}}).
 5. Creates the key from the decrypted value and the derived attributes, and
-   assigns it a new identifier, UUID_KeyT. That identifier is unique within
-   the Target CM and independent of UUID_KeyS. The Target CM SHOULD NOT use
-   the `identifier` claim of Evidence(Key) as the identifier of the new key.
-   It MAY record the claim as provenance information.
+   assigns it an identifier, UUID_KeyT. That identifier is unique within the
+   Target CM and assigned independently of UUID_KeyS. The Target CM SHOULD
+   NOT use the `identifier` claim of Evidence(Key) as the identifier of the
+   new key. It MAY record the claim as provenance information.
 
 The Target CM MUST NOT create the key if any of these steps fail.
 
