@@ -585,6 +585,7 @@ Verifier semantics:
 | 2026-11-27 | **Audit follow-ups** (user). (1) Expired-key rejection is opt-in: `Policy.reject_expired` defaults to false; CLI `verify --reject-expired` replaces `--allow-expired` (the spec leaves expiry enforcement to the CM). (2) `CKA_NEVER_EXTRACTABLE` is no longer derived or reported: it has different meanings in different CMs, so PACKeM does not deal with it (spec already silent). Example reports edited by hand (the default-policy line "policy: not expired" and the CKA_NEVER_EXTRACTABLE line removed). `ukm`: see the next entry. |
 | 2026-11-27 | **`ukm` reported, rejection opt-in** (user). The spec says KEMRecipientInfo `ukm` SHOULD be absent (RFC 9629 lets implementations that do not support it stop processing; PACKeM gives it no meaning and has its own freshness through the Evidence nonces). A present `ukm` is accepted and fed to the KDF as before, but now reported: a WARNING in the structure check and a `ukm` line in the message description. `Policy.reject_ukm` / CLI `verify --reject-ukm` rejects it. `build_artifact(ukm=)` exists for tests only. The audit's open points are all closed. |
 | 2026-11-28 | **Review items A1–A3 applied** (user). A1: the Evidence section opening no longer says PACKeM places no requirement on `identifier`; it is not required or relied on, and when present designates the key on the CM that produced the Evidence. A2 (user kept SHOULD NOT): Terminology, Overview step 8 and Ingestion step 5 now say UUID_KeyT is assigned independently of UUID_KeyS, and the values are unrelated unless the Target CM reuses UUID_KeyS. A3: the `id-aa-packem-evidence` attribute has Evidence(Key) as its value (not "a value containing"). No code change (the verifier never assigns UUID_KeyT). |
+| 2026-11-28 | **Review items B1–B5 applied** (user). B1: Introduction uses Migrating Key, Source CM, Target CM ("source platform" → Source CM; Abstract left lowercase). B2: the RATS term Verifier is capitalized throughout (8 uses, incl. "PACKeM Verifier"). B3: generic "platform" → CM (Evidence(KEK) platform-element bullet, nonce section, vendor aspects, KEK attestation); "platform element" and "platform claims" kept. B4: "the Evidence specification" → {{I-D.ietf-rats-pkix-key-attestation}} (3 uses). B5: unused "Relying Party" removed from Terminology. |
 | 2026-11-07 | **The spec is not IETF work** (user): it is a contribution of the PKI Consortium Crypto Module WG (CM WG); the IETF tools are only used to render it. Front matter: `ipr: none` (removes the IETF Status of This Memo and IETF Trust copyright boilerplate; verified with xml2rfc 3.35.0), `workgroup: PKI Consortium CM WG`, and a `note_Copyright_Notice`: copyright held by the document authors. `category: std` (Standards Track) is kept: confirmed as the correct category by the user. |
 | 2026-11-06 | **New PACKeM OIDs** are created for this effort. For the PoC they are allocated from a fictitious arc, `1.3.6.1.4.1.32473.1` (RFC 5612 documentation PEN). See §3.1. |
 
@@ -612,12 +613,12 @@ Verifier semantics:
     "assigned independently of UUID_KeyS".
   - [applied 2026-11-28] A3. Authenticated Attributes: "with a value containing Evidence(Key)" contradicts "not wrapped" -> "with
     Evidence(Key) as its value".
-  - B1. Introduction: use Source CM / Target CM / Migrating Key (abstract may stay lowercase); "source platform" too.
-  - B2. "Verifier" (RATS, 3x) vs "verifier" (8x) and "PACKeM verifier": use capitalized Verifier.
-  - B3. Generic "platform" -> CM ("the platform or CM", "another platform", "destination platform", "binds the KEK to
+  - [applied 2026-11-28] B1. Introduction: use Source CM / Target CM / Migrating Key (abstract may stay lowercase); "source platform" too.
+  - [applied 2026-11-28] B2. "Verifier" (RATS, 3x) vs "verifier" (8x) and "PACKeM verifier": use capitalized Verifier.
+  - [applied 2026-11-28] B3. Generic "platform" -> CM ("the platform or CM", "another platform", "destination platform", "binds the KEK to
     its platform"); keep "platform element/claims".
-  - B4. "the Evidence specification" (3x) -> {{I-D.ietf-rats-pkix-key-attestation}}.
-  - B5. "Relying Party" imported in Terminology but unused: remove.
+  - [applied 2026-11-28] B4. "the Evidence specification" (3x) -> {{I-D.ietf-rats-pkix-key-attestation}}.
+  - [applied 2026-11-28] B5. "Relying Party" imported in Terminology but unused: remove.
   - B6. Attacker pronoun: "of their choosing" (Substitution) -> "of its choosing" (7x "its own" elsewhere).
   - C1. Lowercase "must" that reads as a requirement: "The Exporting Operator must ensure" (Evidence(KEK)), "must
     rely", "must protect it" (Visibility) -> "needs to" / "need to".

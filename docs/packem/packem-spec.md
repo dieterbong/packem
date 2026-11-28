@@ -146,15 +146,16 @@ vendor-neutral message that:
   profile ({{algorithms}}); the Minimal PACKeM Profile uses the post-quantum
   ML-KEM {{FIPS203}} {{RFC9936}};
 * carries Evidence in the format of {{I-D.ietf-rats-pkix-key-attestation}}.
-  This Evidence, Evidence(Key), describes the migrating key (public key, purposes,
-  protection attributes) and the source platform (serial number, claims
-  about compliance). It is signed by an attestation key of the source CM;
+  This Evidence, Evidence(Key), describes the Migrating Key (public key,
+  purposes, protection attributes) and the Source CM (serial number, claims
+  about compliance). It is signed by an attestation key of the Source CM;
 * binds Evidence(Key) to the encrypted key, while leaving it readable
   without decryption, by placing it in the authenticated attributes of a CMS
   `AuthEnvelopedData` {{RFC5083}}.
 
-The target CM is itself attested: the KEK to which the key is encrypted is
-described by another Evidence, Evidence(KEK), produced earlier by the target CM.
+The Target CM is itself attested: the KEK to which the key is encrypted is
+described by another Evidence, Evidence(KEK), produced earlier by the Target
+CM.
 The exporting side (the Exporting Operator or the Source CM) verifies
 Evidence(KEK) before releasing the key.
 
@@ -170,8 +171,8 @@ This work is undertaken as a contribution of the Crypto Module Working Group
 
 # Terminology
 
-This document uses the terms Attester, Verifier, Relying Party, Evidence and
-Claim as defined in {{RFC9334}}, and the terms attestation key (AK), element
+This document uses the terms Attester, Verifier, Evidence and Claim as
+defined in {{RFC9334}}, and the terms attestation key (AK), element
 and claim as used in {{I-D.ietf-rats-pkix-key-attestation}}.
 
 Cryptographic Module (CM):
@@ -492,7 +493,7 @@ other structure.
 that rule. This specification does not require the `identifier` claim and
 does not depend on it: the keys are identified by their `spki` claim. When
 present, the claim designates the key on the CM that produced the Evidence
-({{kek-evidence}}, {{key-evidence}}). A PACKeM verifier does not reject
+({{kek-evidence}}, {{key-evidence}}). A PACKeM Verifier does not reject
 Evidence because a key element lacks an `identifier` claim.
 
 ## Evidence(KEK) {#kek-evidence}
@@ -515,14 +516,14 @@ to the rules of {{I-D.ietf-rats-pkix-key-attestation}}, it:
   * if the `identifier` claim is present, it MUST be UUID_KEK;
   * if the `sensitive` claim is present, it MUST have the value true.
 * SHOULD contain a platform element describing the Target CM. The Exporting
-  Operator must ensure that the environment (the platform or CM) to which the
-  key is migrated is the correct one, and the platform element provides the
+  Operator must ensure that the CM to which the key is migrated is the
+  correct one, and the platform element provides the
   information on which it bases that decision. Which platform claims are
   needed, and how the Exporting Operator decides, are left to policy and are
   out of scope of this specification.
 * MUST contain a transaction element with the following considerations:
   * it MUST include one `ak-spki` claim per signing attestation key,
-    as required by the Evidence specification;
+    as required by {{I-D.ietf-rats-pkix-key-attestation}};
   * it MAY contain a `nonce` claim (see {{evidence-nonce}}).
   * it MAY contain a `timestamp` claim (see {{timestamps}}).
 
@@ -553,7 +554,7 @@ is included as part of the PACKeM message. In addition to the rules of
   CM.
 * MUST contain a transaction element with the following considerations:
   * it MUST contain one `ak-spki` claim per signing
-    attestation key, as required by the Evidence specification;
+    attestation key, as required by {{I-D.ietf-rats-pkix-key-attestation}};
   * it MAY contain a `nonce` claim (see {{evidence-nonce}}).
   * it MAY contain a `timestamp` claim (see {{timestamps}}).
 
@@ -569,8 +570,8 @@ was generated after the nonce. It says nothing about the age of the
 information that the Evidence reports. In particular, it does not show that
 the KEK is a new key created for this PACKeM exchange.
 
-Evidence(KEK) binds the KEK to its platform and reports how the key is managed
-and the compliance of the platform. Nonce_KEK ensures that this information
+Evidence(KEK) binds the KEK to the Target CM and reports how the key is
+managed and the compliance of the Target CM. Nonce_KEK ensures that this information
 was reported after Nonce_KEK was generated. It gives no indication of when the
 KEK was generated.
 
@@ -585,7 +586,7 @@ from the party that verifies the Evidence reporting it.
 When the parties have agreed on a nonce, the CM producing the Evidence MUST
 report it unchanged in the `nonce` claim of the transaction element: the
 Target CM reports Nonce_KEK in Evidence(KEK), and the Source CM reports
-Nonce_Key in Evidence(Key). A verifier that expects a nonce MUST reject
+Nonce_Key in Evidence(Key). A Verifier that expects a nonce MUST reject
 Evidence that does not carry that value ({{verify-kek}}, {{inspection}}). See
 also {{freshness}}.
 
@@ -607,7 +608,7 @@ The verification consists of the following steps:
 2. Check that Evidence(KEK) meets the requirements of {{kek-evidence}}.
 3. Check that the information reported in Evidence(KEK) is consistent with
    the attestation key that signed it. For example, when Evidence(KEK)
-   reports a given vendor, the verifier should ensure that the validated
+   reports a given vendor, the Verifier should ensure that the validated
    signature comes from an attestation key of that same vendor.
 4. If Nonce_KEK is used, check that the `nonce` claim of Evidence(KEK)
    carries that value ({{evidence-nonce}}).
@@ -642,7 +643,7 @@ policy is left to the vendor ({{vendor-aspects}}).
 
 ## Inspection by the Importing Operator {#inspection}
 
-Without access to the KEK, a verifier can perform the following checks. A
+Without access to the KEK, a Verifier can perform the following checks. A
 PACKeM message that passes them is *valid as far as can be determined without
 decryption*:
 
@@ -739,7 +740,7 @@ exportable one.
 
 Editor's note: the key purpose ASSIGNED must be supported by the PACKeM
 protocol. At time of writing, the authors are not certain as whether this
-will be supported natively by the Evidence specification or it will
+will be supported natively by {{I-D.ietf-rats-pkix-key-attestation}} or it will
 become a PACKeM extension to the Evidence format.
 
 ## Computation of the AAD from authAttrs {#aad-computation}
@@ -796,9 +797,9 @@ the Migrating Key in transit MUST NOT be weaker than the key itself:
 
 * A Source CM MUST NOT produce a PACKeM message with an algorithm profile associated
   with a lower security strength than the Migrating Key.
-* A verifier MUST reject a PACKeM message with an algorithm profile with a lower
+* A Verifier MUST reject a PACKeM message with an algorithm profile with a lower
   security strength than the key described by the `spki` claim of
-  Evidence(Key). A verifier that cannot determine the security strength of
+  Evidence(Key). A Verifier that cannot determine the security strength of
   the Migrating Key's algorithm cannot perform this check and SHOULD report
   it.
 
@@ -901,8 +902,8 @@ The following aspects of these functions are left to the CM vendor:
   authorization, including the use of a quorum of operators (for example,
   M-of-N authorization) or of dual control ({{authorization}});
 * the export policy of the Source CM and the import policy of the Target
-  CM, for example which keys may be exported, and to which vendors or
-  platforms they may be migrated;
+  CM, for example which keys may be exported, and to which vendors or CMs
+  they may be migrated;
 * whether GeneratePACKeM verifies Evidence(KEK) ({{verify-kek}}), whether
   IngestPACKeM repeats the checks of {{inspection}}, and how the trust anchors
   used for these verifications are configured;
@@ -973,9 +974,9 @@ bound to the Target CM, that is, with the `device-bound` claim of
 means by which the KEK could leave the Target CM, including vendor backup,
 cloning, and migration to another device. The `extractable` claim set to false
 would only cover the export mechanisms that it describes, which is why
-{{kek-evidence}} does not require it. If the KEK can be moved to another platform,
+{{kek-evidence}} does not require it. If the KEK can be moved to another CM,
 whoever holds a copy of the KEK can decrypt the PACKeM message
-({{kek-lifetime}}), and the Migrating Key can escape the destination platform.
+({{kek-lifetime}}), and the Migrating Key can escape the Target CM.
 
 ## Assurance of Cryptographic Modules {#cm-assurance}
 
@@ -1087,7 +1088,7 @@ the internal clock of the CM that produced it. Such a timestamp cannot
 guarantee the time of generation. Clocks have a natural tendency to drift, and
 a CM is not always able to correct its clock, as discussed in
 {{Section 9.6 of I-D.ietf-rats-pkix-key-attestation}}. As that document
-recommends, a verifier should not rely on the timestamp to establish the
+recommends, a Verifier should not rely on the timestamp to establish the
 freshness of Evidence. Nonces serve that purpose in PACKeM
 ({{evidence-nonce}}).
 
@@ -1125,7 +1126,7 @@ break those algorithms forge Evidence, with two different consequences:
   its own as the KEK of a genuine Target CM. If the Exporting Operator
   accepts it, the Source CM encrypts the Migrating Key to the attacker, who
   can decrypt it. The confidentiality of the Migrating Key therefore depends
-  on the weakest Evidence signature algorithm that the verifier of
+  on the weakest Evidence signature algorithm that the Verifier of
   Evidence(KEK) accepts ({{verify-kek}}).
 
 An Exporting Operator SHOULD accept for Evidence(KEK) only signature
