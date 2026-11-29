@@ -463,6 +463,9 @@ Verifier semantics:
   humans. Applies to the spec and to user-visible text of the reference
   implementation (CLI help, report text). Older decision-log entries quote
   earlier wording and are left as history.
+- **"Their" for a person of unknown gender** (user, 2026-11-28). Refer to a human of unknown gender with
+  "their" / "they" (for example "a key of their choosing" for anyone who controls a CM). Use "its" only for
+  non-human entities (keys, CMs, messages). See also the "whose" rule above.
 - **aasvg dash minimums for the PDF output** (user, 2026-11-27). In `~~~ aasvg` figures:
   - an arrowhead needs at least two dashes next to it: `-->` and `<--` render, `->` and `<-` do not;
   - a line without an arrowhead needs at least three dashes: `---` renders, `--` does not.
@@ -586,6 +589,8 @@ Verifier semantics:
 | 2026-11-27 | **`ukm` reported, rejection opt-in** (user). The spec says KEMRecipientInfo `ukm` SHOULD be absent (RFC 9629 lets implementations that do not support it stop processing; PACKeM gives it no meaning and has its own freshness through the Evidence nonces). A present `ukm` is accepted and fed to the KDF as before, but now reported: a WARNING in the structure check and a `ukm` line in the message description. `Policy.reject_ukm` / CLI `verify --reject-ukm` rejects it. `build_artifact(ukm=)` exists for tests only. The audit's open points are all closed. |
 | 2026-11-28 | **Review items A1–A3 applied** (user). A1: the Evidence section opening no longer says PACKeM places no requirement on `identifier`; it is not required or relied on, and when present designates the key on the CM that produced the Evidence. A2 (user kept SHOULD NOT): Terminology, Overview step 8 and Ingestion step 5 now say UUID_KeyT is assigned independently of UUID_KeyS, and the values are unrelated unless the Target CM reuses UUID_KeyS. A3: the `id-aa-packem-evidence` attribute has Evidence(Key) as its value (not "a value containing"). No code change (the verifier never assigns UUID_KeyT). |
 | 2026-11-28 | **Review items B1–B5 applied** (user). B1: Introduction uses Migrating Key, Source CM, Target CM ("source platform" → Source CM; Abstract left lowercase). B2: the RATS term Verifier is capitalized throughout (8 uses, incl. "PACKeM Verifier"). B3: generic "platform" → CM (Evidence(KEK) platform-element bullet, nonce section, vendor aspects, KEK attestation); "platform element" and "platform claims" kept. B4: "the Evidence specification" → {{I-D.ietf-rats-pkix-key-attestation}} (3 uses). B5: unused "Relying Party" removed from Terminology. |
+| 2026-11-28 | **Review item B6 rejected** (user): "a key of their choosing" stays; "their" is used for a human of unknown gender. Writing rule added (PLAN §7.1). |
+| 2026-11-28 | **Review items C1–C4 applied** (user). C1: lowercase "must" that read like requirements → "needs to" / "need to" (Evidence(KEK) platform-element bullet, Visibility of Evidence twice); "Evidence(Key) must be readable" (rationale) and the editor's note kept. C2: Evidence(KEK) purpose bullet has one MUST ("…the `purpose` claim, with exactly one purpose…"). C3: both Evidence sections use "the `X` claim", "with the following requirements:", "contain" (not "include"), and list items ending in ";" with a final ".". C4: Algorithm Profiles bullets both read "with an algorithm profile of lower security strength than…". No change of meaning. |
 | 2026-11-07 | **The spec is not IETF work** (user): it is a contribution of the PKI Consortium Crypto Module WG (CM WG); the IETF tools are only used to render it. Front matter: `ipr: none` (removes the IETF Status of This Memo and IETF Trust copyright boilerplate; verified with xml2rfc 3.35.0), `workgroup: PKI Consortium CM WG`, and a `note_Copyright_Notice`: copyright held by the document authors. `category: std` (Standards Track) is kept: confirmed as the correct category by the user. |
 | 2026-11-06 | **New PACKeM OIDs** are created for this effort. For the PoC they are allocated from a fictitious arc, `1.3.6.1.4.1.32473.1` (RFC 5612 documentation PEN). See §3.1. |
 
@@ -619,13 +624,13 @@ Verifier semantics:
     its platform"); keep "platform element/claims".
   - [applied 2026-11-28] B4. "the Evidence specification" (3x) -> {{I-D.ietf-rats-pkix-key-attestation}}.
   - [applied 2026-11-28] B5. "Relying Party" imported in Terminology but unused: remove.
-  - B6. Attacker pronoun: "of their choosing" (Substitution) -> "of its choosing" (7x "its own" elsewhere).
-  - C1. Lowercase "must" that reads as a requirement: "The Exporting Operator must ensure" (Evidence(KEK)), "must
+  - [rejected 2026-11-28 by the user: "their" is used for a human of unknown gender] B6. Attacker pronoun: "of their choosing" (Substitution) -> "of its choosing" (7x "its own" elsewhere).
+  - [applied 2026-11-28] C1. Lowercase "must" that reads as a requirement: "The Exporting Operator must ensure" (Evidence(KEK)), "must
     rely", "must protect it" (Visibility) -> "needs to" / "need to".
-  - C2. Evidence(KEK): "MUST contain the claim `purpose`: MUST contain exactly one purpose" -> one MUST.
-  - C3. Evidence(KEK)/(Key) parallel wording: "the claim `spki`" vs "the `spki` claim"; "considerations" vs
+  - [applied 2026-11-28] C2. Evidence(KEK): "MUST contain the claim `purpose`: MUST contain exactly one purpose" -> one MUST.
+  - [applied 2026-11-28] C3. Evidence(KEK)/(Key) parallel wording: "the claim `spki`" vs "the `spki` claim"; "considerations" vs
     "consideration"; list items ending in a mix of ";" and ".".
-  - C4. Algorithm Profiles: the two bullets "associated with a lower security strength" / "with a lower security
+  - [applied 2026-11-28] C4. Algorithm Profiles: the two bullets "associated with a lower security strength" / "with a lower security
     strength" -> "of lower security strength than" in both.
   - D1. Introduction: "has no SignedData layer as the proof of origin is provided by" -> "...layer: proof of origin
     comes from the attestation key's signature on Evidence(Key)."

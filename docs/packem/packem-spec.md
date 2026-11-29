@@ -501,30 +501,30 @@ Evidence because a key element lacks an `identifier` claim.
 Evidence(KEK) is produced by the Target CM and describes the KEK. In addition
 to the rules of {{I-D.ietf-rats-pkix-key-attestation}}, it:
 
-* MUST contain exactly one key element describing the KEK with the following
-  considerations:
-  * it MUST contain the claim `spki`: the KEK public key;
-  * it MUST contain the claim `purpose`: MUST contain exactly one purpose, determined by the KEK
-    algorithm: `decapsulate` when the KEK is a KEM key, or `unwrap` when the
-    KEK is a key-wrapping or key-transport key. No other purpose is
-    acceptable. Since {{recipient}} only allows KEMs, the purpose is
-    `decapsulate` for every algorithm profile of this specification;
-  * it SHOULD contain the claim `device-bound` with the value true, to report that the
-    KEK is bound to the Target CM (see {{kek-attestation}}). The
-    `extractable` claim is therefore not needed. When it is present, its value
-    MUST be false;
+* MUST contain exactly one key element describing the KEK, with the
+  following requirements:
+  * it MUST contain the `spki` claim: the KEK public key;
+  * it MUST contain the `purpose` claim, with exactly one purpose determined
+    by the KEK algorithm: `decapsulate` when the KEK is a KEM key, or
+    `unwrap` when the KEK is a key-wrapping or key-transport key. No other
+    purpose is acceptable. Since {{recipient}} only allows KEMs, the purpose
+    is `decapsulate` for every algorithm profile of this specification;
+  * it SHOULD contain the `device-bound` claim with the value true, to report
+    that the KEK is bound to the Target CM (see {{kek-attestation}}). The
+    `extractable` claim is therefore not needed. When it is present, its
+    value MUST be false;
   * if the `identifier` claim is present, it MUST be UUID_KEK;
   * if the `sensitive` claim is present, it MUST have the value true.
 * SHOULD contain a platform element describing the Target CM. The Exporting
-  Operator must ensure that the CM to which the key is migrated is the
+  Operator needs to ensure that the CM to which the key is migrated is the
   correct one, and the platform element provides the
   information on which it bases that decision. Which platform claims are
   needed, and how the Exporting Operator decides, are left to policy and are
   out of scope of this specification.
-* MUST contain a transaction element with the following considerations:
-  * it MUST include one `ak-spki` claim per signing attestation key,
-    as required by {{I-D.ietf-rats-pkix-key-attestation}};
-  * it MAY contain a `nonce` claim (see {{evidence-nonce}}).
+* MUST contain a transaction element, with the following requirements:
+  * it MUST contain one `ak-spki` claim per signing attestation key, as
+    required by {{I-D.ietf-rats-pkix-key-attestation}};
+  * it MAY contain a `nonce` claim (see {{evidence-nonce}});
   * it MAY contain a `timestamp` claim (see {{timestamps}}).
 
 Evidence(KEK) is not part of the PACKeM message. It is consumed by the
@@ -536,11 +536,11 @@ Evidence(Key) is produced by the Source CM and describes the Migrating Key. It
 is included as part of the PACKeM message. In addition to the rules of
 {{I-D.ietf-rats-pkix-key-attestation}}, it:
 
-* MUST contain exactly one key element (`id-evidence-element-key`) that describes
-  the Migrating Key with the following consideration:
-  * it MUST contain the `spki` claim: the SubjectPublicKeyInfo of the Migrating Key.
-    It MUST be the public key corresponding to the private key in the encrypted
-    `OneAsymmetricKey`;
+* MUST contain exactly one key element (`id-evidence-element-key`) describing
+  the Migrating Key, with the following requirements:
+  * it MUST contain the `spki` claim: the SubjectPublicKeyInfo of the
+    Migrating Key. It MUST be the public key corresponding to the private key
+    in the encrypted `OneAsymmetricKey`;
   * it MUST contain the `purpose` claim: the purposes of the key;
   * it MAY contain other key claims, for example `sensitive` or
     `extractable`;
@@ -552,10 +552,10 @@ is included as part of the PACKeM message. In addition to the rules of
 * SHOULD contain a platform element describing the Source CM, with the
   `hwserial` claim and the claims about compliance that apply to the Source
   CM.
-* MUST contain a transaction element with the following considerations:
-  * it MUST contain one `ak-spki` claim per signing
-    attestation key, as required by {{I-D.ietf-rats-pkix-key-attestation}};
-  * it MAY contain a `nonce` claim (see {{evidence-nonce}}).
+* MUST contain a transaction element, with the following requirements:
+  * it MUST contain one `ak-spki` claim per signing attestation key, as
+    required by {{I-D.ietf-rats-pkix-key-attestation}};
+  * it MAY contain a `nonce` claim (see {{evidence-nonce}});
   * it MAY contain a `timestamp` claim (see {{timestamps}}).
 
 ## Use of Nonces in Exchanged Evidence {#evidence-nonce}
@@ -795,9 +795,9 @@ that of its algorithm and parameters; for ML-KEM and ML-DSA, the NIST security
 categories 1, 3 and 5 correspond to 128, 192 and 256 bits. The protection of
 the Migrating Key in transit MUST NOT be weaker than the key itself:
 
-* A Source CM MUST NOT produce a PACKeM message with an algorithm profile associated
-  with a lower security strength than the Migrating Key.
-* A Verifier MUST reject a PACKeM message with an algorithm profile with a lower
+* A Source CM MUST NOT produce a PACKeM message with an algorithm profile of
+  lower security strength than the Migrating Key.
+* A Verifier MUST reject a PACKeM message with an algorithm profile of lower
   security strength than the key described by the `spki` claim of
   Evidence(Key). A Verifier that cannot determine the security strength of
   the Migrating Key's algorithm cannot perform this check and SHOULD report
@@ -1099,7 +1099,7 @@ It discloses the public key, purposes and, when present, identifier of the
 Migrating Key and the details of the Source CM. Placing Evidence(Key) inside
 the encrypted content was rejected during the design of this specification,
 because the Importing Operator needs to inspect it before ingestion. Parties
-for whom this disclosure is not acceptable can use PACKeM but must rely on a
+for whom this disclosure is not acceptable can use PACKeM but need to rely on a
 confidential channel between operators or some other means of protecting the
 information.
 
@@ -1110,8 +1110,8 @@ key does not by itself endanger the Migrating Key, but it lets anyone produce
 PACKeM messages encrypted to the KEK ({{substitution}}). The details of the
 Target CM tell an observer where the Migrating Key will be held. The same
 considerations apply: Evidence(KEK) should be assumed to be public, and
-parties for whom this disclosure is not acceptable must protect it by other
-means.
+parties for whom this disclosure is not acceptable need to protect it by
+other means.
 
 ## Algorithm Choices
 
