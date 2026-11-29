@@ -248,11 +248,6 @@ Nonce_Key:
 : A nonce supplied by the Importing Operator and reported in the `nonce`
   claim of Evidence(Key) ({{evidence-nonce}}).
 
-Each CM assigns its key identifiers independently, and each identifier is
-unique within the CM that assigned it. UUID_KeyS and UUID_KeyT therefore
-identify the same key material on two different CMs. They are unrelated
-values, unless the Target CM chooses to reuse UUID_KeyS ({{ingestion}}).
-
 # Overview {#overview}
 
 {{fig-flow}} shows the context in which a PACKeM message is produced and
@@ -701,6 +696,11 @@ steps as part of IngestPACKeM ({{ingest-packem}}):
    new key. It MAY record the claim as provenance information.
 
 The Target CM MUST NOT create the key if any of these steps fail.
+
+UUID_KeyS and UUID_KeyT identify the same key material on two different CMs.
+Each CM assigns its key identifiers independently, and each identifier is
+unique within the CM that assigned it. The two identifiers are therefore
+unrelated values, unless the Target CM chooses to reuse UUID_KeyS.
 
 A Target CM MUST apply its own import policy during this process, for example
 requiring authorization or a quorum of operators for the ingestion of a key.
