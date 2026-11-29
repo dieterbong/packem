@@ -466,6 +466,9 @@ Verifier semantics:
 - **"Their" for a person of unknown gender** (user, 2026-11-28). Refer to a human of unknown gender with
   "their" / "they" (for example "a key of their choosing" for anyone who controls a CM). Use "its" only for
   non-human entities (keys, CMs, messages). See also the "whose" rule above.
+- **Canadian spelling** (user, 2026-11-29). The author is Canadian. Spelling that mixes British and American
+  forms (for example "favour", "Acknowledgements") follows Canadian usage: keep it, and do not propose
+  spelling harmonization.
 - **aasvg dash minimums for the PDF output** (user, 2026-11-27). In `~~~ aasvg` figures:
   - an arrowhead needs at least two dashes next to it: `-->` and `<--` render, `->` and `<-` do not;
   - a line without an arrowhead needs at least three dashes: `---` renders, `--` does not.
@@ -591,7 +594,9 @@ Verifier semantics:
 | 2026-11-28 | **Review items B1–B5 applied** (user). B1: Introduction uses Migrating Key, Source CM, Target CM ("source platform" → Source CM; Abstract left lowercase). B2: the RATS term Verifier is capitalized throughout (8 uses, incl. "PACKeM Verifier"). B3: generic "platform" → CM (Evidence(KEK) platform-element bullet, nonce section, vendor aspects, KEK attestation); "platform element" and "platform claims" kept. B4: "the Evidence specification" → {{I-D.ietf-rats-pkix-key-attestation}} (3 uses). B5: unused "Relying Party" removed from Terminology. |
 | 2026-11-28 | **Review item B6 rejected** (user): "a key of their choosing" stays; "their" is used for a human of unknown gender. Writing rule added (PLAN §7.1). |
 | 2026-11-28 | **Review items C1–C4 applied** (user). C1: lowercase "must" that read like requirements → "needs to" / "need to" (Evidence(KEK) platform-element bullet, Visibility of Evidence twice); "Evidence(Key) must be readable" (rationale) and the editor's note kept. C2: Evidence(KEK) purpose bullet has one MUST ("…the `purpose` claim, with exactly one purpose…"). C3: both Evidence sections use "the `X` claim", "with the following requirements:", "contain" (not "include"), and list items ending in ";" with a final ".". C4: Algorithm Profiles bullets both read "with an algorithm profile of lower security strength than…". No change of meaning. |
-| 2026-11-29 | **Review items D1–D9 applied** (user). D1: Introduction "no CMS `SignedData` layer: proof of origin comes from the attestation key's signature on Evidence(Key)". D2: Overall Structure "with the `contentType` `id-ct-authEnvelopedData` and an `AuthEnvelopedData` as its content". D3: Encrypted Content cites {{RFC9881}} (ML-DSA) and {{RFC9935}} (ML-KEM) for private key formats, "or as agreed between the parties". D4: Overview step 1 no longer repeats "optional". D5: Derivation last bullet kept informative: "other claims of Evidence(Key) can be mapped to attributes of the imported key in the same way" (no new MAY). D6: editor's note "not certain whether", `ASSIGNED` in backticks (meaning still to be defined). D7: Substitution cites {{evidence-nonce}}. D8: Examples "The Migrating Key, an ML-DSA-44 private key:" and "with UUID_KEK 6f1d...". D9: double blank line, stray line break in KEK reuse, Abstract rewrapped. No code change. |
+| 2026-11-29 | **Review items D1–D9 applied** (user). D1: Introduction "no CMS `SignedData` layer: proof of origin comes from the attestation key's signature on Evidence(Key)". D2: Overall Structure "with the `contentType` `id-ct-authEnvelopedData` and an `AuthEnvelopedData` as its content". D3 (modified by the user): Encrypted Content keeps "be it from an approved standard (e.g., RFC 9935), or a bilateral agreement between the vendors of the Source and Target CMs". D4 rejected by the user: Overview step 1 keeps "This is an optional step." D5: Derivation last bullet kept informative: "other claims of Evidence(Key) can be mapped to attributes of the imported key in the same way" (no new MAY). D6: editor's note "not certain whether", `ASSIGNED` in backticks (meaning still to be defined). D7: Substitution cites {{evidence-nonce}}. D8: Examples "The Migrating Key, an ML-DSA-44 private key:" and "with UUID_KEK 6f1d...". D9: double blank line, stray line break in KEK reuse, Abstract rewrapped. No code change. |
+| 2026-11-29 | **Review item E3 rejected** (user): the author is Canadian; mixed British/American spelling follows Canadian usage and stays. Writing rule added (PLAN §7.1). |
+| 2026-11-29 | **Review item E1 applied** (user). "Computation of the AAD from authAttrs" (#aad-computation) moved from Processing to PACKeM Message Format, right after "Authenticated Attributes" and before "The id-aa-packem-evidence Attribute". Text unchanged; cross-references are by anchor. |
 | 2026-11-07 | **The spec is not IETF work** (user): it is a contribution of the PKI Consortium Crypto Module WG (CM WG); the IETF tools are only used to render it. Front matter: `ipr: none` (removes the IETF Status of This Memo and IETF Trust copyright boilerplate; verified with xml2rfc 3.35.0), `workgroup: PKI Consortium CM WG`, and a `note_Copyright_Notice`: copyright held by the document authors. `category: std` (Standards Track) is kept: confirmed as the correct category by the user. |
 | 2026-11-06 | **New PACKeM OIDs** are created for this effort. For the PoC they are allocated from a fictitious arc, `1.3.6.1.4.1.32473.1` (RFC 5612 documentation PEN). See §3.1. |
 
@@ -637,10 +642,10 @@ Verifier semantics:
     comes from the attestation key's signature on Evidence(Key)."
   - [applied 2026-11-29] D2. Overall Structure: "with a contentType of ... and where the content is" -> "with the contentType
     id-ct-authEnvelopedData and an AuthEnvelopedData as its content".
-  - [applied 2026-11-29] D3. Encrypted Content: "be it from an approved standard (e.g., RFC 9935), or a bilateral agreement between the
+  - [modified 2026-11-29 by the user: kept original wording, "bilateral agreement between the vendors of the Source and Target CMs"] D3. Encrypted Content: "be it from an approved standard (e.g., RFC 9935), or a bilateral agreement between the
     Source and Target CMs" (RFC 9935 is ML-KEM; CMs do not agree; cite properly) -> "as defined for that algorithm,
     for example in {{RFC9881}} for ML-DSA or {{RFC9935}} for ML-KEM, or as agreed between the parties."
-  - [applied 2026-11-29] D4. Overview step 1: drop "This is an optional step." (repeats the sentence above the list).
+  - [rejected 2026-11-29 by the user: "This is an optional step." kept] D4. Overview step 1: drop "This is an optional step." (repeats the sentence above the list).
   - [applied 2026-11-29] D5. Derivation, last bullet "other purposes and attributes can be transferred using this method." is unclear ->
     e.g. "other claims of Evidence(Key) MAY be mapped to attributes of the imported key in the same way" (adds a MAY;
     or keep it informative).
@@ -651,10 +656,10 @@ Verifier semantics:
     "KEK with identifier 6f1d..." -> "with UUID_KEK 6f1d...".
   - [applied 2026-11-29] D9. Cosmetic: double blank line after Overview step 8; stray line break in Freshness ("copies of the" /
     "Migrating Key"); very long second line of the Abstract.
-  - E1. Move "Computation of the AAD from authAttrs" from Processing to just after "Authenticated Attributes".
+  - [applied 2026-11-29] E1. Move "Computation of the AAD from authAttrs" from Processing to just after "Authenticated Attributes".
   - E2. (optional) Processing list styles differ: imperative (Verification of Evidence(KEK)), third person
     (Generation, Ingestion), labels (Inspection): third person throughout.
-  - E3. Spelling: "favour" is the only British spelling among American ones; the user prefers "Acknowledgements".
+  - [rejected 2026-11-29 by the user: Canadian author, mixed spelling follows local usage] E3. Spelling: "favour" is the only British spelling among American ones; the user prefers "Acknowledgements".
     Choose a convention, or leave as is.
 - [ ] Remaining to-dos to review with the user (2026-11-27 review): duplicate BCP 14 references (remove `RFC2119:` /
   `RFC8174:` from the YAML normative list, kramdown-rfc notice); open questions §6.8, §6.12, §6.9 (probably close);

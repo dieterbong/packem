@@ -472,6 +472,20 @@ Attributes in `authAttrs` are not encrypted. This is a requirement of PACKeM:
 Evidence(Key) must be readable by the Importing Operator without access to the
 KEK.
 
+## Computation of the AAD from authAttrs {#aad-computation}
+
+The additional authenticated data (AAD) of the content-encryption algorithm
+is computed from `authAttrs` as specified in {{Section 2.2 of RFC5083}}:
+
+1. Take the DER encoding of the `authAttrs` field. As for any DER SET OF, the
+   attributes are sorted by their encodings.
+2. Replace its `[1]` IMPLICIT tag (octet 0xA1) with the universal SET OF tag
+   (octet 0x31). The length and content octets are unchanged.
+
+The result is the AAD. The Source CM computes it from the `authAttrs` that it
+places in the message; the Target CM computes it from the `authAttrs` as
+received in the message.
+
 ## The id-aa-packem-evidence Attribute {#evidence-attr}
 
 ~~~ asn1
@@ -744,20 +758,6 @@ Editor's note: the key purpose `ASSIGNED` must be supported by the PACKeM
 protocol. At time of writing, the authors are not certain whether this
 will be supported natively by {{I-D.ietf-rats-pkix-key-attestation}} or it will
 become a PACKeM extension to the Evidence format.
-
-## Computation of the AAD from authAttrs {#aad-computation}
-
-The additional authenticated data (AAD) of the content-encryption algorithm
-is computed from `authAttrs` as specified in {{Section 2.2 of RFC5083}}:
-
-1. Take the DER encoding of the `authAttrs` field. As for any DER SET OF, the
-   attributes are sorted by their encodings.
-2. Replace its `[1]` IMPLICIT tag (octet 0xA1) with the universal SET OF tag
-   (octet 0x31). The length and content octets are unchanged.
-
-The result is the AAD. The Source CM computes it from the `authAttrs` that it
-places in the message; the Target CM computes it from the `authAttrs` as
-received in the message.
 
 # Algorithm Profiles {#algorithms}
 
