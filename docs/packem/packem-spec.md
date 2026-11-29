@@ -616,18 +616,19 @@ available: the Exporting Operator may verify Evidence(KEK) manually, or the
 Source CM may verify it automatically as part of GeneratePACKeM
 ({{cm-functions}}).
 
-The verification consists of the following steps:
+The Verifier, the Exporting Operator or the Source CM, performs the
+following steps:
 
-1. Verify the validity of Evidence(KEK) as specified in
+1. Verifies the validity of Evidence(KEK) as specified in
    {{I-D.ietf-rats-pkix-key-attestation}}.
-2. Check that Evidence(KEK) meets the requirements of {{kek-evidence}}.
-3. Check that the information reported in Evidence(KEK) is consistent with
+2. Checks that Evidence(KEK) meets the requirements of {{kek-evidence}}.
+3. Checks that the information reported in Evidence(KEK) is consistent with
    the attestation key that signed it. For example, when Evidence(KEK)
-   reports a given vendor, the Verifier should ensure that the validated
-   signature comes from an attestation key of that same vendor.
-4. If Nonce_KEK is used, check that the `nonce` claim of Evidence(KEK)
+   reports a given vendor, the Verifier checks that the validated signature
+   comes from an attestation key of that same vendor.
+4. If Nonce_KEK is used, checks that the `nonce` claim of Evidence(KEK)
    carries that value ({{evidence-nonce}}).
-5. Apply local policy, for example on the identity of the Target CM, its
+5. Applies local policy, for example on the identity of the Target CM, its
    claims about compliance, or the `device-bound` claim ({{kek-attestation}}).
    The content of this policy is out of scope of this specification.
 
@@ -660,22 +661,23 @@ policy is left to the vendor ({{vendor-aspects}}).
 
 Without access to the KEK, a Verifier can perform the following checks. A
 PACKeM message that passes them is *valid as far as can be determined without
-decryption*:
+decryption*. The Verifier:
 
-1. Structure: the message conforms to {{format}}.
-2. Evidence(Key) verifies according to {{I-D.ietf-rats-pkix-key-attestation}}
-   and chains to an accepted trust anchor of the Source CM's vendor.
-3. Nonce: if Nonce_Key is used, the `nonce` claim of Evidence(Key) carries
-   that value ({{evidence-nonce}}).
-4. Evidence(Key) conforms to {{key-evidence}}.
-5. Expected source: Evidence(Key) describes the Migrating Key and the Source
-   CM that the Importing Operator expects, as agreed with the Exporting
-   Operator. The Importing Operator SHOULD compare the `spki` claim with the
+1. Checks that the message conforms to {{format}}.
+2. Verifies Evidence(Key) according to
+   {{I-D.ietf-rats-pkix-key-attestation}} and checks that it chains to an
+   accepted trust anchor of the Source CM's vendor.
+3. If Nonce_Key is used, checks that the `nonce` claim of Evidence(Key)
+   carries that value ({{evidence-nonce}}).
+4. Checks that Evidence(Key) conforms to {{key-evidence}}.
+5. Checks the expected source: Evidence(Key) describes the Migrating Key and
+   the Source CM that the Importing Operator expects, as agreed with the
+   Exporting Operator. The Importing Operator SHOULD compare the `spki` claim with the
    public key of the expected Migrating Key, and SHOULD compare platform claims
    that identify the Source CM, such as `hwserial`, with their expected
    values. How the expected values are communicated is out of scope of
    this specification. See {{substitution}}.
-6. Any other details required by local policy, such as claims about
+6. Checks any other details required by local policy, such as claims about
    compliance or permitted purposes.
 
 ## Ingestion by the Target CM {#ingestion}
