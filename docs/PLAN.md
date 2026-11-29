@@ -591,6 +591,7 @@ Verifier semantics:
 | 2026-11-28 | **Review items B1–B5 applied** (user). B1: Introduction uses Migrating Key, Source CM, Target CM ("source platform" → Source CM; Abstract left lowercase). B2: the RATS term Verifier is capitalized throughout (8 uses, incl. "PACKeM Verifier"). B3: generic "platform" → CM (Evidence(KEK) platform-element bullet, nonce section, vendor aspects, KEK attestation); "platform element" and "platform claims" kept. B4: "the Evidence specification" → {{I-D.ietf-rats-pkix-key-attestation}} (3 uses). B5: unused "Relying Party" removed from Terminology. |
 | 2026-11-28 | **Review item B6 rejected** (user): "a key of their choosing" stays; "their" is used for a human of unknown gender. Writing rule added (PLAN §7.1). |
 | 2026-11-28 | **Review items C1–C4 applied** (user). C1: lowercase "must" that read like requirements → "needs to" / "need to" (Evidence(KEK) platform-element bullet, Visibility of Evidence twice); "Evidence(Key) must be readable" (rationale) and the editor's note kept. C2: Evidence(KEK) purpose bullet has one MUST ("…the `purpose` claim, with exactly one purpose…"). C3: both Evidence sections use "the `X` claim", "with the following requirements:", "contain" (not "include"), and list items ending in ";" with a final ".". C4: Algorithm Profiles bullets both read "with an algorithm profile of lower security strength than…". No change of meaning. |
+| 2026-11-29 | **Review items D1–D9 applied** (user). D1: Introduction "no CMS `SignedData` layer: proof of origin comes from the attestation key's signature on Evidence(Key)". D2: Overall Structure "with the `contentType` `id-ct-authEnvelopedData` and an `AuthEnvelopedData` as its content". D3: Encrypted Content cites {{RFC9881}} (ML-DSA) and {{RFC9935}} (ML-KEM) for private key formats, "or as agreed between the parties". D4: Overview step 1 no longer repeats "optional". D5: Derivation last bullet kept informative: "other claims of Evidence(Key) can be mapped to attributes of the imported key in the same way" (no new MAY). D6: editor's note "not certain whether", `ASSIGNED` in backticks (meaning still to be defined). D7: Substitution cites {{evidence-nonce}}. D8: Examples "The Migrating Key, an ML-DSA-44 private key:" and "with UUID_KEK 6f1d...". D9: double blank line, stray line break in KEK reuse, Abstract rewrapped. No code change. |
 | 2026-11-07 | **The spec is not IETF work** (user): it is a contribution of the PKI Consortium Crypto Module WG (CM WG); the IETF tools are only used to render it. Front matter: `ipr: none` (removes the IETF Status of This Memo and IETF Trust copyright boilerplate; verified with xml2rfc 3.35.0), `workgroup: PKI Consortium CM WG`, and a `note_Copyright_Notice`: copyright held by the document authors. `category: std` (Standards Track) is kept: confirmed as the correct category by the user. |
 | 2026-11-06 | **New PACKeM OIDs** are created for this effort. For the PoC they are allocated from a fictitious arc, `1.3.6.1.4.1.32473.1` (RFC 5612 documentation PEN). See §3.1. |
 
@@ -632,23 +633,23 @@ Verifier semantics:
     "consideration"; list items ending in a mix of ";" and ".".
   - [applied 2026-11-28] C4. Algorithm Profiles: the two bullets "associated with a lower security strength" / "with a lower security
     strength" -> "of lower security strength than" in both.
-  - D1. Introduction: "has no SignedData layer as the proof of origin is provided by" -> "...layer: proof of origin
+  - [applied 2026-11-29] D1. Introduction: "has no SignedData layer as the proof of origin is provided by" -> "...layer: proof of origin
     comes from the attestation key's signature on Evidence(Key)."
-  - D2. Overall Structure: "with a contentType of ... and where the content is" -> "with the contentType
+  - [applied 2026-11-29] D2. Overall Structure: "with a contentType of ... and where the content is" -> "with the contentType
     id-ct-authEnvelopedData and an AuthEnvelopedData as its content".
-  - D3. Encrypted Content: "be it from an approved standard (e.g., RFC 9935), or a bilateral agreement between the
+  - [applied 2026-11-29] D3. Encrypted Content: "be it from an approved standard (e.g., RFC 9935), or a bilateral agreement between the
     Source and Target CMs" (RFC 9935 is ML-KEM; CMs do not agree; cite properly) -> "as defined for that algorithm,
     for example in {{RFC9881}} for ML-DSA or {{RFC9935}} for ML-KEM, or as agreed between the parties."
-  - D4. Overview step 1: drop "This is an optional step." (repeats the sentence above the list).
-  - D5. Derivation, last bullet "other purposes and attributes can be transferred using this method." is unclear ->
+  - [applied 2026-11-29] D4. Overview step 1: drop "This is an optional step." (repeats the sentence above the list).
+  - [applied 2026-11-29] D5. Derivation, last bullet "other purposes and attributes can be transferred using this method." is unclear ->
     e.g. "other claims of Evidence(Key) MAY be mapped to attributes of the imported key in the same way" (adds a MAY;
     or keep it informative).
-  - D6. Editor's note: "not certain as whether" -> "not certain whether"; clarify "ASSIGNED" (backticks if a
+  - [applied 2026-11-29] D6. Editor's note: "not certain as whether" -> "not certain whether"; clarify "ASSIGNED" (backticks if a
     capability name).
-  - D7. Substitution: "Nonce values agreed between the operators ({{freshness}})" -> {{evidence-nonce}}.
-  - D8. Examples: "The ML-DSA-44 private key that is migrating:" -> "The Migrating Key, an ML-DSA-44 private key:";
+  - [applied 2026-11-29] D7. Substitution: "Nonce values agreed between the operators ({{freshness}})" -> {{evidence-nonce}}.
+  - [applied 2026-11-29] D8. Examples: "The ML-DSA-44 private key that is migrating:" -> "The Migrating Key, an ML-DSA-44 private key:";
     "KEK with identifier 6f1d..." -> "with UUID_KEK 6f1d...".
-  - D9. Cosmetic: double blank line after Overview step 8; stray line break in Freshness ("copies of the" /
+  - [applied 2026-11-29] D9. Cosmetic: double blank line after Overview step 8; stray line break in Freshness ("copies of the" /
     "Migrating Key"); very long second line of the Abstract.
   - E1. Move "Computation of the AAD from authAttrs" from Processing to just after "Authenticated Attributes".
   - E2. (optional) Processing list styles differ: imperative (Verification of Evidence(KEK)), third person

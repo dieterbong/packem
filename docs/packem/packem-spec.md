@@ -109,9 +109,10 @@ informative:
 
 This document specifies PACKeM, a message format for migrating a sensitive key
 from one cryptographic module (CM), such as a Hardware Security Module (HSM),
-to another, possibly from a different vendor. A PACKeM message is a Cryptographic Message Syntax (CMS)
-AuthEnvelopedData that carries the sensitive key, as a PKCS #8 OneAsymmetricKey,
-encrypted to a key-encryption key (KEK) of the target CM using a Key
+to another, possibly from a different vendor. A PACKeM message is a
+Cryptographic Message Syntax (CMS) AuthEnvelopedData that carries the
+sensitive key, as a PKCS #8 OneAsymmetricKey, encrypted to a
+key-encryption key (KEK) of the target CM using a Key
 Encapsulation Mechanism (KEM). The message also carries attestation Evidence
 describing the migrating key and the source CM, as an authenticated but
 unencrypted attribute. The importing side can therefore inspect and appraise
@@ -159,8 +160,8 @@ CM.
 The exporting side (the Exporting Operator or the Source CM) verifies
 Evidence(KEK) before releasing the key.
 
-PACKeM deliberately has no CMS `SignedData` layer as the proof of origin is
-provided by the attestation key signature on Evidence(Key).
+PACKeM deliberately has no CMS `SignedData` layer: proof of origin comes from
+the attestation key's signature on Evidence(Key).
 
 This work is undertaken as a contribution of the Crypto Module Working Group
 (CM WG) of the PKI Consortium {{PKIC}}.
@@ -327,7 +328,6 @@ they are not used, steps 1 to 6 proceed without them.
    * creates the key, assigns it an identifier, UUID_KeyT, and returns it.
      The Target CM assigns UUID_KeyT independently of UUID_KeyS.
 
-
 The functions that operators invoke on CMs (CreateKEK, RequestEvidence,
 GeneratePACKeM and IngestPACKeM) are not specified by this document
 ({{cm-functions}}).
@@ -336,9 +336,9 @@ GeneratePACKeM and IngestPACKeM) are not specified by this document
 
 ## Overall Structure
 
-A PACKeM message is a CMS `ContentInfo` {{RFC5652}} with a `contentType` of
-`id-ct-authEnvelopedData` and where the content is an `AuthEnvelopedData`
-{{RFC5083}}:
+A PACKeM message is a CMS `ContentInfo` {{RFC5652}} with the `contentType`
+`id-ct-authEnvelopedData` and an `AuthEnvelopedData` {{RFC5083}} as its
+content:
 
 ~~~ asn1
 ContentInfo {
@@ -388,7 +388,8 @@ Migrating Key.
 
 The private key format inside `OneAsymmetricKey` is the one defined for the
 algorithm of the Migrating Key, be it from an approved standard (e.g.,
-RFC 9935), or a bilateral agreement between the Source and Target CMs.
+RFC 9935), or a bilateral agreement between the vendors of the Source and
+Target CMs.
 
 `OneAsymmetricKey.attributes` MAY be present. They are confidential and are
 not used for attribute derivation; Evidence(Key) is authoritative
@@ -731,15 +732,16 @@ imported key. Furthermore:
   already passed, is left to the CM ({{vendor-aspects}}). Enforcing an expiry
   depends on the CM's clock, which can drift
   ({{Section 9.6 of I-D.ietf-rats-pkix-key-attestation}});
-* other purposes and attributes can be transferred using this method.
+* other claims of Evidence(Key) can be mapped to attributes of the imported
+  key in the same way.
 
 Editor's note: how a key that can be migrated, but only under strict
 conditions, should be described in Evidence(Key) is an open issue. The
 existing PKCS #11-derived claims cannot distinguish such a key from a freely
 exportable one.
 
-Editor's note: the key purpose ASSIGNED must be supported by the PACKeM
-protocol. At time of writing, the authors are not certain as whether this
+Editor's note: the key purpose `ASSIGNED` must be supported by the PACKeM
+protocol. At time of writing, the authors are not certain whether this
 will be supported natively by {{I-D.ietf-rats-pkix-key-attestation}} or it will
 become a PACKeM extension to the Evidence format.
 
@@ -947,10 +949,10 @@ or signs is under the attacker's control.
 The check of the expected source (step 5 of {{inspection}}) addresses this
 threat: the Importing Operator compares the public key and the identity of the
 Source CM reported in Evidence(Key) with the values agreed with the Exporting
-Operator. Nonce values agreed between the operators ({{freshness}}) also prevent
-the substitution of a message produced before the transaction. Without either
-check, the Importing Operator cannot distinguish a legitimate message from a
-substituted one.
+Operator. Nonce values agreed between the operators ({{evidence-nonce}}) also
+prevent the substitution of a message produced before the transaction.
+Without either check, the Importing Operator cannot distinguish a legitimate
+message from a substituted one.
 
 ## Attestation of the KEK {#kek-attestation}
 
@@ -1060,8 +1062,7 @@ enforce single use. Consequences of KEK reuse include:
 * A PACKeM message remains decryptable for as long as the KEK exists
   ({{kek-lifetime}}). If IngestPACKeM ({{ingest-packem}}) is called several
   times with the same KEK and PACKeM message, the Target CM creates several
-  copies of the
-  Migrating Key, possibly at different times. Each copy is a distinct key
+  copies of the Migrating Key, possibly at different times. Each copy is a distinct key
   object with its own UUID_KeyT, so the copies cannot be recognized as
   duplicates by their identifiers. Only their key material and public key are
   the same.
@@ -1233,7 +1234,7 @@ Each CM's attestation key certificate is issued by its vendor's device CA.
 
 ## Evidence(KEK)
 
-Produced by the Target CM for the ML-KEM-1024 KEK with identifier
+Produced by the Target CM for the ML-KEM-1024 KEK with UUID_KEK
 6f1d2c3b-8a47-4e0f-9b3e-2d5c7a9e1f04:
 
 ~~~
@@ -1256,7 +1257,7 @@ Provided so that the PACKeM example can be decrypted:
 
 ## Migrating Key
 
-The ML-DSA-44 private key that is migrating:
+The Migrating Key, an ML-DSA-44 private key:
 
 ~~~
 {::include examples/migrating-key.key}
